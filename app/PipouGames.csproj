@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <AssemblyName>PipouGames</AssemblyName>
+    <RootNamespace>PipouGames</RootNamespace>
+    <Version>1.3.0</Version>
+    <!-- Compôte et dépôt GitHub des mises à jour, sous la forme compte/depot. Vide : pas de mises à jour. -->
+    <DepotMaj>Shyria21/PipouGames</DepotMaj>
+    <!-- Identifiant de PipouGames chez Dropbox. Vide : le service n'est pas proposé. Pour Google : fichier client_secret_*.json dans ce dossier. -->
+    <DropboxId></DropboxId>
+    <ApplicationIcon>Assets\pipou.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NeutralLanguage>fr</NeutralLanguage>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <!-- Les deux espaces de noms se marchent dessus : WinForms ne sert qu'à l'icône de la zone de notification -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="DepotMaj" Value="$(DepotMaj)" />
+    <AssemblyMetadata Include="DropboxId" Value="$(DropboxId)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\*.ttf" />
+    <Resource Include="Assets\pipou.ico" />
+    <EmbeddedResource Include="client_secret_*.json" LogicalName="google.json" />
+  </ItemGroup>
+
+</Project>

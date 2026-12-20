@@ -1,0 +1,16 @@
+# Fichiers fabriqués
+bin/
+obj/
+publish/
+*.exe
+
+# Jamais en ligne : identifiant Google, connexions et bibliothèques
+client_secret*.json
+cloud.dat
+bibliotheque*.json*
+
+# Outils, maquettes et images d'essai, propres à ce PC
+maquettes/
+.claude/
+.vs/
+*.user

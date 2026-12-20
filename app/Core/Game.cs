@@ -1,0 +1,103 @@
+using System.Text.Json.Serialization;
+
+namespace PipouGames.Core;
+
+public static class Sources
+{
+    public const string Steam = "Steam";
+    public const string Epic = "Epic";
+    public const string Gog = "GOG";
+    public const string Ubisoft = "Ubisoft";
+    public const string Ea = "EA";
+    public const string BattleNet = "Battle.net";
+    public const string Riot = "Riot";
+    public const string Xbox = "Xbox";
+    public const string Manual = "Autres";
+
+    public static readonly string[] All = { Steam, Epic, Gog, Ubisoft, Ea, BattleNet, Riot, Xbox, Manual };
+}
+
+/// <summary>Un jeu tel qu'il est enregistré dans bibliotheque.json.</summary>
+public sealed class Game
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Source { get; set; } = Sources.Manual;
+
+    public bool Installed { get; set; }
+    public string? InstallDir { get; set; }
+
+    /// <summary>Programme ou adresse (steam://...) à ouvrir pour jouer.</summary>
+    public string? LaunchTarget { get; set; }
+    public string? LaunchArgs { get; set; }
+
+    /// <summary>Adresse qui ouvre l'installation dans le launcher, quand il en existe une.</summary>
+    public string? InstallUri { get; set; }
+    public string? IconPath { get; set; }
+
+    /// <summary>Temps donné par le launcher.</summary>
+    public int LauncherMinutes { get; set; }
+    /// <summary>Temps mesuré par PipouGames.</summary>
+    public double CountedSeconds { get; set; }
+    /// <summary>Temps d'avant PipouGames, saisi à la main.</summary>
+    public int ManualMinutes { get; set; }
+    /// <summary>Temps mesuré par PipouGames sur les autres PC, calculé d'après LibraryFile.Peers.</summary>
+    [JsonIgnore] public double OtherSeconds { get; set; }
+    public DateTime? LastPlayed { get; set; }
+
+    public bool Done { get; set; }
+    public bool Hidden { get; set; }
+
+    // Date du dernier choix : entre deux PC, le plus récent gagne
+    public DateTime? DoneAt { get; set; }
+    public DateTime? HiddenAt { get; set; }
+    public DateTime? ManualAt { get; set; }
+
+    public void SetDone(bool done) => (Done, DoneAt) = (done, DateTime.UtcNow);
+    public void SetHidden(bool hidden) => (Hidden, HiddenAt) = (hidden, DateTime.UtcNow);
+    public void SetManual(int minutes) => (ManualMinutes, ManualAt) = (minutes, DateTime.UtcNow);
+
+    public string? CustomCover { get; set; }
+    public string? CustomHero { get; set; }
+    public List<string> CoverHints { get; set; } = new();
+    public List<string> HeroHints { get; set; } = new();
+    public DateTime? ImagesSearchedAt { get; set; }
+
+    [JsonIgnore] public int TotalMinutes => LauncherMinutes + ManualMinutes + (int)((CountedSeconds + OtherSeconds) / 60);
+
+    /// <summary>Steam et GOG Galaxy tiennent déjà leur propre compteur.</summary>
+    [JsonIgnore] public bool CountedByLauncher => Source is Sources.Steam or Sources.Gog;
+}
+
+public sealed class LibraryFile
+{
+    public int Version { get; set; } = 1;
+    public bool TrayNoticeShown { get; set; }
+    public string Sort { get; set; } = "recent";
+    public List<Game> Games { get; set; } = new();
+
+    public string? PcId { get; set; }
+    public string? PcName { get; set; }
+    /// <summary>Temps comptés par les autres PC.</summary>
+    public List<Peer> Peers { get; set; } = new();
+    /// <summary>Date de la copie envoyée dans le cloud ou enregistrée à la main.</summary>
+    public DateTime? SavedAt { get; set; }
+    public CloudSettings? Cloud { get; set; }
+}
+
+public sealed class Peer
+{
+    public string PcId { get; set; } = "";
+    public string? PcName { get; set; }
+    public Dictionary<string, double> Seconds { get; set; } = new();
+}
+
+public sealed class CloudSettings
+{
+    public string Service { get; set; } = "";
+    public string? Account { get; set; }
+    /// <summary>Dossier choisi dans OneDrive.</summary>
+    public string? Folder { get; set; }
+    public bool Auto { get; set; } = true;
+    public DateTime? LastSync { get; set; }
+}

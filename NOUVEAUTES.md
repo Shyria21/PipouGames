@@ -1,0 +1,3 @@
+- Tous tes jeux Steam, Epic, GOG, Ubisoft, EA, Battle.net, Riot et Xbox dans une seule bibliothèque
+- Sauvegarde dans OneDrive, avec le choix du dossier
+- Le logiciel se met à jour tout seul depuis GitHub

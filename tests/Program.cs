@@ -1,0 +1,231 @@
+using System.Text;
+using PipouGames.Core;
+
+// Essais sans outil extérieur : « dotnet run » dans ce dossier. Les faux launchers sont créés dans un dossier temporaire.
+var root = Path.Combine(Path.GetTempPath(), "PipouGames-tests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(root);
+int passed = 0, failed = 0;
+
+void Test(string name, Action run)
+{
+    try { run(); passed++; Console.WriteLine("ok     " + name); }
+    catch (Exception e) { failed++; Console.WriteLine($"ECHEC  {name}\n       {e.Message}"); }
+}
+void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"attendu « {expected} », obtenu « {actual} »"); }
+string Write(string path, string text) { path = Path.Combine(root, path); Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text); return path; }
+FoundGame Found(string id, bool installed = true, int minutes = 0, string source = Sources.Steam) => new() { Id = id, Name = id, Source = source, Installed = installed, Minutes = minutes };
+ScanResult Result(string[] sources, params FoundGame[] games) { var r = new ScanResult(); r.Games.AddRange(games); r.CompletedSources.UnionWith(sources); return r; }
+
+byte[] Kv(string key, params (string Key, object Value)[] values)
+{
+    var b = new List<byte>();
+    void Text(string s) { b.AddRange(Encoding.UTF8.GetBytes(s)); b.Add(0); }
+    b.Add(0); Text(key); b.Add(0); Text("common");
+    foreach (var (k, v) in values) { b.Add((byte)(v is int ? 2 : 1)); Text(k); if (v is int i) b.AddRange(BitConverter.GetBytes(i)); else Text((string)v); }
+    b.AddRange(new byte[] { 8, 8, 8 });
+    return b.ToArray();
+}
+byte[] Field(int number, byte[] data) => new[] { (byte)(number << 3 | 2), (byte)(data.Length & 0x7F | 0x80), (byte)(data.Length >> 7) }.Concat(data).ToArray();
+byte[] Product(string code, string dir) => Field(1, Field(1, Encoding.UTF8.GetBytes(code)).Concat(Field(2, Encoding.UTF8.GetBytes(code))).Concat(Field(3, Field(1, Encoding.UTF8.GetBytes(dir)))).ToArray());
+
+Test("Steam : jeu installé, jeu désinstallé, outil ignoré", () =>
+{
+    var steam = Path.Combine(root, "Steam");
+    Write(@"Steam\steamapps\libraryfolders.vdf", "\"libraryfolders\" { \"0\" { \"path\" \"" + Path.Combine(root, "Steam2").Replace(@"\", @"\\") + "\" } }");
+    Write(@"Steam2\steamapps\appmanifest_10.acf", "\"AppState\" { \"appid\" \"10\" \"name\" \"Le \\\"Jeu\\\"\" \"StateFlags\" \"4\" \"installdir\" \"Jeu\" }");
+    Write(@"Steam2\steamapps\appmanifest_11.acf", "\"AppState\" { \"appid\" \"11\" \"name\" \"En téléchargement\" \"StateFlags\" \"1026\" \"installdir\" \"X\" }");
+    Write(@"Steam2\steamapps\appmanifest_228980.acf", "\"AppState\" { \"appid\" \"228980\" \"name\" \"Redist\" \"StateFlags\" \"4\" }");
+    Write(@"Steam\userdata\1\config\localconfig.vdf", "\"UserLocalConfigStore\" { \"Software\" { \"valve\" { \"Steam\" { \"apps\" { \"10\" { \"Playtime\" \"90\" \"LastPlayed\" \"1700000000\" } \"20\" { \"Playtime\" \"30\" } \"21\" { \"Playtime\" \"5\" } } } } } }");
+    var info = new List<byte>(BitConverter.GetBytes(0x07564428)); // ancien format de Steam
+    info.AddRange(BitConverter.GetBytes(1));
+    foreach (var (id, name, type) in new[] { (20u, "Ancien jeu", "game"), (21u, "Outil", "tool") })
+    {
+        var kv = Kv("appinfo", ("name", name), ("type", type), ("nombre", 3));
+        info.AddRange(BitConverter.GetBytes(id)); info.AddRange(BitConverter.GetBytes(60 + kv.Length)); info.AddRange(new byte[60]); info.AddRange(kv);
+    }
+    info.AddRange(BitConverter.GetBytes(0));
+    Directory.CreateDirectory(Path.Combine(steam, "appcache"));
+    File.WriteAllBytes(Path.Combine(steam, "appcache", "appinfo.vdf"), info.ToArray());
+
+    var games = SteamScanner.Scan(steam).OrderBy(g => g.Id).ToList();
+    Equal("steam:10,steam:20", string.Join(",", games.Select(g => g.Id)));
+    Equal("Le \"Jeu\"", games[0].Name);
+    Equal(90, games[0].Minutes);
+    Equal("Ancien jeu", games[1].Name);
+    Equal(false, games[1].Installed);
+});
+
+Test("Epic : jeu trouvé, extension et dossier absent ignorés", () =>
+{
+    var dir = Path.Combine(root, "EpicJeu");
+    Directory.CreateDirectory(dir);
+    string Item(string app, string main, string path) => $"{{\"AppName\":\"{app}\",\"DisplayName\":\"{app}\",\"MainGameAppName\":\"{main}\",\"InstallLocation\":{System.Text.Json.JsonSerializer.Serialize(path)},\"CatalogNamespace\":\"ns\",\"CatalogItemId\":\"it\",\"AppCategories\":[\"public\",\"games\"]}}";
+    Write(@"Epic\a.item", Item("Jeu", "Jeu", dir));
+    Write(@"Epic\b.item", Item("Extension", "Jeu", dir));
+    Write(@"Epic\c.item", Item("Parti", "Parti", dir + "-absent"));
+    Write(@"Epic\d.item", "{ abîmé");
+    var game = EpicScanner.Scan(Path.Combine(root, "Epic")).Single();
+    Equal("com.epicgames.launcher://apps/ns%3Ait%3AJeu?action=launch&silent=true", game.LaunchTarget);
+});
+
+Test("Riot : jeu présent, jeu désinstallé ignoré", () =>
+{
+    var exe = Write(@"LoL\LeagueClient.exe", "");
+    Write(@"Riot\Metadata\league_of_legends.live\league_of_legends.live.product_settings.yaml", $"locale: fr\nproduct_install_full_path: \"{Path.GetDirectoryName(exe)!.Replace('\\', '/')}\"\n");
+    Write(@"Riot\Metadata\valorant.live\valorant.live.product_settings.yaml", "product_install_full_path: \"C:/absent/VALORANT\"\n");
+    Write(@"Riot\RiotClientInstalls.json", $"{{\"rc_live\":{System.Text.Json.JsonSerializer.Serialize(exe.Replace('\\', '/'))}}}");
+    var game = RiotScanner.Scan(Path.Combine(root, "Riot")).Single();
+    Equal("League of Legends", game.Name);
+    Equal("--launch-product=league_of_legends --launch-patchline=live", game.LaunchArgs);
+});
+
+Test("Battle.net : jeu trouvé, launcher lui-même ignoré", () =>
+{
+    var client = Path.GetDirectoryName(Write(@"Bnet\Battle.net.exe", ""))!;
+    var diablo = Path.GetDirectoryName(Write(@"Diablo IV\Diablo IV.exe", ""))!;
+    var game = BattleNetScanner.Scan(Product("bna", client).Concat(Product("fenris", diablo)).ToArray()).Single();
+    Equal("Diablo IV", game.Name);
+    Equal("--exec=\"launch Fen\"", game.LaunchArgs);
+});
+
+Test("EA : fiche d'installation", () =>
+{
+    Write(@"EA Games\Jeu\jeu.exe", "");
+    Write(@"EA Games\Jeu\__Installer\installerdata.xml", "<DiPManifest><contentIDs><contentID>123</contentID></contentIDs><gameTitles><gameTitle locale=\"en_US\">Game™</gameTitle></gameTitles><runtime><launcher><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\X\\Install Dir]jeu.exe</filePath><trial>0</trial></launcher></runtime></DiPManifest>");
+    var game = EaScanner.Read(Path.Combine(root, @"EA Games\Jeu"), null)!;
+    Equal("ea:123", game.Id);
+    Equal("Game", game.Name);
+    Equal(Path.Combine(root, @"EA Games\Jeu\jeu.exe"), game.LaunchTarget);
+});
+
+Test("Xbox : fiche du jeu et identifiant d'éditeur", () =>
+{
+    Write(@"XboxGames\Mon Jeu\Content\MicrosoftGame.config", "<Game><Identity Name=\"A.B\" Publisher=\"CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US\"/><ExecutableList><Executable Name=\"j.exe\" Id=\"Game\"/></ExecutableList><ShellVisuals DefaultDisplayName=\"ms-resource:x\"/></Game>");
+    var game = XboxScanner.ScanFolder(Path.Combine(root, "XboxGames")).Single();
+    Equal("Mon Jeu", game.Name);
+    Equal(@"shell:AppsFolder\A.B_8wekyb3d8bbwe!Game", game.LaunchTarget);
+});
+
+Test("Désinstaller garde le jeu, ses heures et « fini »", () =>
+{
+    var lib = new Library(Path.Combine(root, "bib1"));
+    lib.Merge(Result(new[] { Sources.Steam }, Found("steam:1", minutes: 100)));
+    lib.Data.Games[0].Done = true;
+    lib.Merge(Result(new[] { Sources.Steam }));
+    var g = lib.Data.Games.Single();
+    Equal((false, true, 100), (g.Installed, g.Done, g.TotalMinutes));
+    lib.Merge(Result(new[] { Sources.Steam }, Found("steam:1", minutes: 20)));
+    Equal((true, true, 100), (g.Installed, g.Done, g.TotalMinutes));
+});
+
+Test("Un launcher illisible ne désinstalle rien", () =>
+{
+    var lib = new Library(Path.Combine(root, "bib2"));
+    lib.Merge(Result(new[] { Sources.Steam }, Found("steam:1")));
+    lib.Merge(Result(Array.Empty<string>()));
+    Equal(true, lib.Data.Games.Single().Installed);
+});
+
+Test("Enregistrement, relecture et fichier abîmé", () =>
+{
+    var folder = Path.Combine(root, "bib3");
+    var lib = new Library(folder);
+    lib.Merge(Result(new[] { Sources.Steam }, Found("steam:1", minutes: 7)));
+    lib.Save();
+    lib.Save();
+    Equal(7, new Library(folder).Data.Games.Single().TotalMinutes);
+    File.WriteAllText(Path.Combine(folder, "bibliotheque.json"), "{ coupé");
+    Equal(7, new Library(folder).Data.Games.Single().TotalMinutes);
+});
+
+Test("Passage d'un PC à l'autre", () =>
+{
+    var a = new Library(Path.Combine(root, "pcA"));
+    a.Merge(Result(new[] { Sources.Riot }, Found("riot:x", source: Sources.Riot)));
+    a.Data.Games[0].Done = true;
+    a.Data.Games[0].ManualMinutes = 600;
+    a.AddManual("Perso", @"D:\absent\jeu.exe");
+    var copy = Path.Combine(root, "copie.json");
+    a.Export(copy);
+    var b = new Library(Path.Combine(root, "pcB"));
+    b.Merge(Result(new[] { Sources.Riot }, Found("riot:x", source: Sources.Riot)));
+    b.Import(copy);
+    b.Import(copy); // deux fois : rien ne doit doubler
+    Equal(2, b.Data.Games.Count);
+    var x = b.Data.Games.First(g => g.Id == "riot:x");
+    Equal((true, true, 600), (x.Installed, x.Done, x.TotalMinutes));
+    Equal(false, b.Data.Games.First(g => g.Name == "Perso").Installed);
+});
+
+Test("Repérage du jeu en cours", () =>
+{
+    var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    var games = new[]
+    {
+        new Game { Id = "dossier", Installed = true, Source = Sources.Riot, InstallDir = @"C:\Jeux\A" },
+        new Game { Id = "vrac", Installed = true, InstallDir = downloads, LaunchTarget = Path.Combine(downloads, "jeu.exe") },
+    };
+    Equal("dossier", string.Join(",", PlayTracker.FindRunning(games, new[] { @"c:\jeux\a\bin\a.exe", @"C:\Jeux\AB\b.exe", Path.Combine(downloads, "autre.exe") })));
+    Equal("vrac", string.Join(",", PlayTracker.FindRunning(games, new[] { Path.Combine(downloads, "jeu.exe") })));
+});
+
+// ---------- Mises a jour ----------
+
+byte[] newProgram = Encoding.UTF8.GetBytes("nouvelle version");
+string Sha(byte[] b) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b)).ToLowerInvariant();
+(Updater Updater, string Program) Update(string name, string tag, byte[]? served = null, string? digest = null, string url = "https://github.com/a/b/releases/download/v/PipouGames.exe", string asset = "PipouGames.exe", string repository = "a/b")
+{
+    var program = Write(name + @"\PipouGames.exe", "ancienne version");
+    var json = $"{{\"tag_name\":\"{tag}\",\"assets\":[{{\"name\":\"{asset}\",\"size\":{newProgram.Length},\"digest\":\"{digest ?? "sha256:" + Sha(newProgram)}\",\"browser_download_url\":\"{url}\"}}]}}";
+    return (new Updater(repository, new Version(1, 1, 0, 0), program, null, new FakeGitHub(json, served ?? newProgram)), program);
+}
+void Refused(Updater u)
+{
+    try { u.CheckAsync().GetAwaiter().GetResult(); }
+    catch (InvalidDataException) { Equal(null, u.Ready); return; }
+    throw new Exception("aurait du etre refuse");
+}
+
+Test("Mise a jour : telechargement, remplacement, retour et nettoyage", () =>
+{
+    var (u, program) = Update("maj1", "v1.2");
+    Equal(UpdateState.Ready, u.CheckAsync().GetAwaiter().GetResult());
+    Equal("ancienne version", File.ReadAllText(program));
+    u.Install();
+    Equal("nouvelle version", File.ReadAllText(program));
+    u.Undo();
+    Equal("ancienne version", File.ReadAllText(program));
+    u.Install();
+    u.Clean();
+    Equal("PipouGames.exe", string.Join(",", Directory.GetFiles(Path.GetDirectoryName(program)!).Select(Path.GetFileName)));
+});
+
+Test("Mise a jour : rien a faire si la version est la meme, plus ancienne, ou sans depot", () =>
+{
+    Equal(UpdateState.UpToDate, Update("maj2", "v1.1.0").Updater.CheckAsync().GetAwaiter().GetResult());
+    Equal(UpdateState.UpToDate, Update("maj2", "1.0.9").Updater.CheckAsync().GetAwaiter().GetResult());
+    Equal(UpdateState.Ready, Update("maj2", "v1.10.0").Updater.CheckAsync().GetAwaiter().GetResult());
+    Equal(UpdateState.Disabled, Update("maj2", "v9.0.0", repository: "").Updater.CheckAsync().GetAwaiter().GetResult());
+});
+
+Test("Mise a jour : fichier abime, empreinte absente, autre adresse ou fichier manquant refuses", () =>
+{
+    Refused(Update("maj3", "v1.2.0", Encoding.UTF8.GetBytes("nouvelle versioN")).Updater);
+    Refused(Update("maj3", "v1.2.0", new byte[500]).Updater);
+    Refused(Update("maj3", "v1.2.0", digest: "").Updater);
+    Refused(Update("maj3", "v1.2.0", url: "https://github.com/autre/b/releases/download/v/PipouGames.exe").Updater);
+    Refused(Update("maj3", "v1.2.0", asset: "autre.exe").Updater);
+    Equal(false, File.Exists(Path.Combine(root, @"maj3\PipouGames.maj.exe")));
+});
+
+CloudTests.Run(root, Test);
+
+Directory.Delete(root, true);
+Console.WriteLine($"\n{passed} réussis, {failed} en échec");
+return failed == 0 ? 0 : 1;
+
+sealed class FakeGitHub(string json, byte[] program) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+        Task.FromResult(new HttpResponseMessage { Content = request.RequestUri!.Host == "api.github.com" ? new StringContent(json) : new ByteArrayContent(program) });
+}
