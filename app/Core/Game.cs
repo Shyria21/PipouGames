@@ -63,6 +63,8 @@ public sealed class Game
     /// <summary>Autres noms du jeu (anglais, dossier) pour trouver ses images quand le nom affiché est traduit.</summary>
     public List<string> SearchNames { get; set; } = new();
     public DateTime? ImagesSearchedAt { get; set; }
+    /// <summary>Version de la recherche utilisée : quand elle s'améliore, on réessaie sans attendre.</summary>
+    public int ImagesSearch { get; set; }
 
     [JsonIgnore] public int TotalMinutes => LauncherMinutes + ManualMinutes + (int)((CountedSeconds + OtherSeconds) / 60);
 

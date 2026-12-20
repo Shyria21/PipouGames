@@ -95,6 +95,14 @@ Test("Images : même nom avec ou sans ™, ® et accents", () =>
     Equal(false, ImageService.Normalize("The Sims 4") == ImageService.Normalize("The Sims™ 4 Seasons"));
 });
 
+Test("Images : adresse donnée par Steam, puis adresse habituelle", () =>
+{
+    var (covers, heroes) = ImageService.ReadSteamImages(7, "{\"response\":{\"store_items\":[{\"assets\":{\"asset_url_format\":\"steam/apps/7/${FILENAME}?t=1\",\"library_capsule\":\"abc/library_capsule.jpg\"}}]}}");
+    Equal("https://shared.steamstatic.com/store_item_assets/steam/apps/7/abc/library_capsule.jpg?t=1", covers[0]);
+    Equal((2, 1), (covers.Count, heroes.Count));
+    Equal(1, ImageService.ReadSteamImages(7, "{\"response\":{}}").Covers.Count);
+});
+
 Test("EA : fiche d'installation", () =>
 {
     Write(@"EA Games\Jeu\jeu.exe", "");

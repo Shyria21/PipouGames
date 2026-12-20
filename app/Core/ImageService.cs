@@ -14,6 +14,9 @@ public enum ImageKind { Cover, Hero }
 /// <summary>Trouve les jaquettes et bannières, et les garde sur le PC pour fonctionner sans Internet.</summary>
 public sealed class ImageService
 {
+    /// <summary>À augmenter quand la recherche sait trouver de nouvelles images.</summary>
+    const int SearchVersion = 2;
+
     static readonly HttpClient Http = CreateClient();
     readonly string _folder;
     readonly SemaphoreSlim _slots = new(4);
@@ -57,7 +60,7 @@ public sealed class ImageService
         await _slots.WaitAsync();
         try
         {
-            var online = g.ImagesSearchedAt is null || DateTime.UtcNow - g.ImagesSearchedAt > TimeSpan.FromDays(7);
+            var online = g.ImagesSearchedAt is null || g.ImagesSearch < SearchVersion || DateTime.UtcNow - g.ImagesSearchedAt > TimeSpan.FromDays(7);
             var reachable = true;
             foreach (var kind in new[] { ImageKind.Cover, ImageKind.Hero })
                 if (Find(g, kind) is null) reachable &= await TryHints(g, kind, kind == ImageKind.Cover ? g.CoverHints : g.HeroHints, online);
@@ -70,7 +73,7 @@ public sealed class ImageService
                     reachable &= await SearchSteam(g, name);
                     if (Find(g, ImageKind.Cover) is not null) break;
                 }
-            if (reachable) g.ImagesSearchedAt = DateTime.UtcNow;
+            if (reachable) (g.ImagesSearchedAt, g.ImagesSearch) = (DateTime.UtcNow, SearchVersion);
         }
         finally { _slots.Release(); }
     }
@@ -121,16 +124,43 @@ public sealed class ImageService
             foreach (var item in items.EnumerateArray())
             {
                 if (!item.TryGetProperty("name", out var name) || Normalize(name.GetString() ?? "") != wanted || !item.TryGetProperty("id", out var id)) continue;
-                var root = $"https://shared.steamstatic.com/store_item_assets/steam/apps/{id.GetInt64()}/";
+                var (covers, heroes) = await SteamImages(id.GetInt64());
                 var ok = true;
-                if (Find(g, ImageKind.Cover) is null) ok &= await TryHints(g, ImageKind.Cover, new[] { root + "library_600x900.jpg" }, true);
-                if (Find(g, ImageKind.Hero) is null) ok &= await TryHints(g, ImageKind.Hero, new[] { root + "library_hero.jpg" }, true);
+                if (Find(g, ImageKind.Cover) is null) ok &= await TryHints(g, ImageKind.Cover, covers, true);
+                if (Find(g, ImageKind.Hero) is null) ok &= await TryHints(g, ImageKind.Hero, heroes, true);
                 return ok;
             }
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return false; }
         catch (JsonException) { return true; }
+    }
+
+    /// <summary>Adresses des images d'un jeu Steam. Les jeux récents les rangent dans un dossier au nom imprévisible, que Steam indique.</summary>
+    static async Task<(List<string> Covers, List<string> Heroes)> SteamImages(long id)
+    {
+        var query = $"{{\"ids\":[{{\"appid\":{id}}}],\"context\":{{\"language\":\"english\",\"country_code\":\"US\"}},\"data_request\":{{\"include_assets\":true}}}}";
+        return ReadSteamImages(id, await Http.GetStringAsync("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(query)));
+    }
+
+    public static (List<string> Covers, List<string> Heroes) ReadSteamImages(long id, string json)
+    {
+        const string root = "https://shared.steamstatic.com/store_item_assets/";
+        List<string> covers = new(), heroes = new();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.TryGetProperty("response", out var response) && response.TryGetProperty("store_items", out var items)
+            && items.ValueKind == JsonValueKind.Array && items.GetArrayLength() > 0 && items[0].TryGetProperty("assets", out var assets))
+        {
+            string? Text(string key) => assets.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            if (Text("asset_url_format") is { } format)
+            {
+                if (Text("library_capsule") is { Length: > 0 } cover) covers.Add(root + format.Replace("${FILENAME}", cover));
+                if (Text("library_hero") is { Length: > 0 } hero) heroes.Add(root + format.Replace("${FILENAME}", hero));
+            }
+        }
+        covers.Add($"{root}steam/apps/{id}/library_600x900.jpg");
+        heroes.Add($"{root}steam/apps/{id}/library_hero.jpg");
+        return (covers, heroes);
     }
 
     /// <summary>Nom réduit à ses lettres et chiffres. « ™ » est retiré d'abord, sinon il devient les lettres « TM ».</summary>

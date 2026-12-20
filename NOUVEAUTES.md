@@ -1,6 +1,1 @@
-- Tes heures en grand, avec une barre en couleur qui montre la part de chaque launcher
-- Des flèches pour faire défiler les jaquettes, à la place de la barre grise
-- Nouvel affichage en tableau, pratique quand il y a beaucoup de jeux : le bouton est à côté de « Trier »
-- La rangée de jaquettes est toujours là, et chaque PC garde son choix
-- Les jeux Riot ne sont plus affichés
-- Les images des jeux EA et Ubisoft au nom traduit, comme Les Sims 4, sont mieux trouvées
+- Les images des jeux récents hors Steam, comme Assassin's Creed Black Flag Resynced, sont maintenant trouvées
