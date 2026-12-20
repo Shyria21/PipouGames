@@ -12,12 +12,12 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Box" Background="Black" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Height="76" Padding="20,0,24,0">
+            <Border x:Name="Box" Background="{StaticResource Fill}" BorderBrush="White" CornerRadius="18" Height="76" Padding="20,0,24,0">
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/><Setter TargetName="Box" Property="BorderThickness" Value="3"/><Setter TargetName="Box" Property="Padding" Value="18,0,22,0"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource FillHover}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderThickness" Value="3"/><Setter TargetName="Box" Property="Padding" Value="17,0,21,0"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.75"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -30,7 +30,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Box" Width="56" Height="32" CornerRadius="16" Background="Black" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="3">
+            <Border x:Name="Box" Width="56" Height="32" CornerRadius="16" Background="#5C5C5C" Padding="5,0">
               <Ellipse x:Name="Dot" Width="22" Height="22" Fill="White" HorizontalAlignment="Left"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -89,7 +89,7 @@
             </StackPanel>
           </DockPanel>
           <DockPanel>
-            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Fermer" VerticalAlignment="Center" Click="OnClose"/>
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Fermer" VerticalAlignment="Center" Click="OnClose"/>
             <TextBlock x:Name="Title" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </DockPanel>
           <TextBlock x:Name="Intro" Foreground="{StaticResource Soft}" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0"/>
@@ -103,9 +103,9 @@
           </StackPanel>
 
           <StackPanel x:Name="ConnectedPanel" Margin="0,24,0,0">
-            <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="22,18">
+            <Border Background="#1A1A1A" CornerRadius="18" Padding="22,18">
               <DockPanel>
-                <Button x:Name="ChangeButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Changer de cloud" VerticalAlignment="Center" Click="OnChange"/>
+                <Button x:Name="ChangeButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Changer de cloud" VerticalAlignment="Center" Click="OnChange"/>
                 <Image x:Name="ServiceIcon" Width="40" Height="40" Margin="0,0,18,0"/>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock x:Name="ServiceName" FontWeight="SemiBold" FontSize="19"/>
@@ -115,7 +115,7 @@
             </Border>
             <Border x:Name="FolderRow" Style="{StaticResource Row}" Margin="0,6,0,0">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Changer de dossier" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnFolder"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Changer de dossier" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnFolder"/>
                 <StackPanel><TextBlock Text="Dossier" Style="{StaticResource RowTitle}"/><TextBlock x:Name="FolderText" Style="{StaticResource RowText}"/></StackPanel>
               </DockPanel>
             </Border>
@@ -127,7 +127,7 @@
             </Border>
             <Border Style="{StaticResource Row}">
               <DockPanel>
-                <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Sauvegarder maintenant" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnSaveNow"/>
+                <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Sauvegarder maintenant" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnSaveNow"/>
                 <StackPanel><TextBlock x:Name="LastText" Style="{StaticResource RowTitle}" AutomationProperties.LiveSetting="Polite"/><TextBlock x:Name="TotalText" Style="{StaticResource RowText}"/></StackPanel>
               </DockPanel>
             </Border>
@@ -136,7 +136,7 @@
             </Border>
             <Border Style="{StaticResource Row}" BorderThickness="0" Padding="0,18,0,0">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Se déconnecter" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnDisconnect"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Se déconnecter" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnDisconnect"/>
                 <StackPanel><TextBlock Text="Se déconnecter" Style="{StaticResource RowTitle}"/><TextBlock x:Name="DisconnectText" Style="{StaticResource RowText}"/></StackPanel>
               </DockPanel>
             </Border>
@@ -146,7 +146,7 @@
           <TextBlock x:Name="ErrorText" Foreground="#FFB4A8" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0" AutomationProperties.LiveSetting="Assertive"/>
           <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="0,30,0,0">
             <Button x:Name="Primary" Style="{StaticResource PrimaryButton}" MinHeight="52" Padding="24,0" Margin="0,0,12,0" Click="OnPrimary"/>
-            <Button x:Name="Secondary" Style="{StaticResource OutlineButton}" MinHeight="52" Padding="24,0" Click="OnSecondary"/>
+            <Button x:Name="Secondary" Style="{StaticResource SoftButton}" MinHeight="52" Padding="24,0" Click="OnSecondary"/>
           </StackPanel>
         </StackPanel>
       </Border>

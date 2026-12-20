@@ -15,7 +15,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <DockPanel Margin="0,4,8,4">
-                <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Ajouter" AutomationProperties.Name="{Binding Name, StringFormat=Ajouter {0}}" Click="OnAddSuggestion"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Ajouter" AutomationProperties.Name="{Binding Name, StringFormat=Ajouter {0}}" Click="OnAddSuggestion"/>
                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Exe}"/>
               </DockPanel>
             </DataTemplate>
@@ -26,14 +26,14 @@
 
     <TextBlock Text="Programme du jeu" FontWeight="SemiBold" Margin="0,24,0,8"/>
     <DockPanel>
-      <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="Parcourir…" Margin="10,0,0,0" Click="OnBrowse"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Parcourir…" Margin="10,0,0,0" Click="OnBrowse"/>
       <TextBox x:Name="PathBox" Style="{StaticResource Field}" Tag="C:\Jeux\MonJeu\jeu.exe" AutomationProperties.Name="Programme du jeu"/>
     </DockPanel>
     <TextBlock Text="Nom" FontWeight="SemiBold" Margin="0,18,0,8"/>
     <TextBox x:Name="NameBox" Style="{StaticResource Field}" AutomationProperties.Name="Nom du jeu"/>
     <TextBlock x:Name="ErrorText" Foreground="#FFB4A8" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.LiveSetting="Assertive"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-      <Button Style="{StaticResource OutlineButton}" Content="Fermer" IsCancel="True"/>
+      <Button Style="{StaticResource SoftButton}" Content="Fermer" IsCancel="True"/>
       <Button Style="{StaticResource PrimaryButton}" Content="Ajouter le jeu" Margin="10,0,0,0" IsDefault="True" Click="OnAdd"/>
     </StackPanel>
   </StackPanel>

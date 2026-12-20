@@ -1,3 +1,3 @@
-- Tous tes jeux Steam, Epic, GOG, Ubisoft, EA, Battle.net, Riot et Xbox dans une seule bibliothèque
-- Sauvegarde dans OneDrive, avec le choix du dossier
-- Le logiciel se met à jour tout seul depuis GitHub
+- Chercher, ajouter un jeu et le menu deviennent trois boutons ronds en haut à droite
+- La recherche s'ouvre avec la loupe ou Ctrl+F
+- Tous les boutons sont en gris plein, sans contour irrégulier

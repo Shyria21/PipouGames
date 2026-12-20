@@ -162,6 +162,39 @@ public partial class MainWindow : Window
 
     void OnFilterChanged(object sender, RoutedEventArgs e) { if (IsInitialized) Rebuild(); }
 
+    // ---------- Recherche par nom ----------
+
+    /// <summary>La loupe ouvre le champ et devient une croix, qui le vide et le referme.</summary>
+    void ShowSearch(bool open)
+    {
+        SearchBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SearchMark.Data = (Geometry)FindResource(open ? "CloseIcon" : "SearchIcon");
+        var label = open ? "Fermer la recherche" : "Chercher un jeu";
+        SearchButton.ToolTip = label + (open ? " (Échap)" : " (Ctrl+F)");
+        System.Windows.Automation.AutomationProperties.SetName(SearchButton, label);
+        if (open)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        }
+        else SearchBox.Text = "";
+    }
+
+    void OnSearch(object sender, RoutedEventArgs e) => ShowSearch(!SearchBox.IsVisible);
+
+    void OnWindowKey(object sender, KeyEventArgs e)
+    {
+        if (CloudPanel.IsOpen) return;
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) ShowSearch(true);
+        else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused)
+        {
+            ShowSearch(false);
+            SearchButton.Focus();
+        }
+        else return;
+        e.Handled = true;
+    }
+
     /// <summary>Fenêtre étroite : les filtres passent sur leur propre ligne, sous le nom et la recherche.</summary>
     void OnHeaderSize(object sender, SizeChangedEventArgs e)
     {
@@ -191,7 +224,7 @@ public partial class MainWindow : Window
     {
         _filling = true;
         _source = AllSources;
-        SearchBox.Text = "";
+        ShowSearch(false);
         StatusAll.IsChecked = true;
         InstalledOnly.IsChecked = false;
         _filling = false;
