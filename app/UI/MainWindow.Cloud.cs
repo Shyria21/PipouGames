@@ -171,12 +171,12 @@ public partial class MainWindow
     }
 
     public List<GameView> ViewsForWall() => _library.Data.Games
-        .Where(g => !g.Hidden && (g.Source is Sources.Steam or Sources.Gog || _images.Find(g, ImageKind.Cover) is not null))
+        .Where(g => g.Shown && (g.Source is Sources.Steam or Sources.Gog || _images.Find(g, ImageKind.Cover) is not null))
         .OrderByDescending(g => g.Installed).ThenByDescending(g => g.TotalMinutes).Take(9).Select(ViewOf).ToList();
 
     public string Totals()
     {
-        var games = _library.Data.Games.Where(g => !g.Hidden).ToList();
+        var games = _library.Data.Games.Where(g => g.Shown).ToList();
         var done = games.Count(g => g.Done);
         return $"{games.Count} {(games.Count > 1 ? "jeux" : "jeu")}, {games.Sum(g => (long)g.TotalMinutes) / 60:N0} h de jeu, {done} {(done > 1 ? "terminés" : "terminé")}";
     }

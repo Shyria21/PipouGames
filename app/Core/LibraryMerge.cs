@@ -58,7 +58,7 @@ public static class LibraryMerge
         Done = o.Done, DoneAt = o.DoneAt, Hidden = o.Hidden, HiddenAt = o.HiddenAt,
         CustomCover = File.Exists(o.CustomCover) ? o.CustomCover : null,
         CustomHero = File.Exists(o.CustomHero) ? o.CustomHero : null,
-        CoverHints = o.CoverHints ?? new(), HeroHints = o.HeroHints ?? new(),
+        CoverHints = o.CoverHints ?? new(), HeroHints = o.HeroHints ?? new(), SearchNames = o.SearchNames ?? new(),
     };
 
     public static void AddPeer(LibraryFile mine, string pcId, string? pcName, IEnumerable<(string Id, double Seconds)> counts)

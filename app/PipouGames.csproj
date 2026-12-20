@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AssemblyName>PipouGames</AssemblyName>
     <RootNamespace>PipouGames</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <!-- Compôte et dépôt GitHub des mises à jour, sous la forme compte/depot. Vide : pas de mises à jour. -->
     <DepotMaj>Shyria21/PipouGames</DepotMaj>
     <!-- Identifiant de PipouGames chez Dropbox. Vide : le service n'est pas proposé. Pour Google : fichier client_secret_*.json dans ce dossier. -->

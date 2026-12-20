@@ -4,7 +4,7 @@ using PipouGames.Core;
 
 namespace PipouGames.UI;
 
-/// <summary>Un jeu tel qu'il est affiché dans la rangée de jaquettes.</summary>
+/// <summary>Un jeu tel qu'il est affiché dans la rangée de jaquettes ou dans le tableau.</summary>
 public sealed class GameView : INotifyPropertyChanged
 {
     readonly ImageService _images;
@@ -25,6 +25,9 @@ public sealed class GameView : INotifyPropertyChanged
     public string Time => FormatTime(Game.TotalMinutes);
     public string DoneLabel => Game.Done ? "Terminé" : "Pas terminé";
     public string StateLabel => Running ? "En cours" : Game.Installed ? "" : "Non installé";
+    public string Source => Game.Source;
+    public bool Installed => Game.Installed;
+    public string LastLabel => Running ? "En cours" : FormatDay(Game.LastPlayed);
     public double IconOpacity => Game.Installed ? 1 : 0.45;
 
     public bool Running
@@ -78,7 +81,7 @@ public sealed class GameView : INotifyPropertyChanged
 
     public void Refresh(bool reloadCover = false)
     {
-        foreach (var p in new[] { nameof(Name), nameof(Time), nameof(DoneLabel), nameof(StateLabel), nameof(IconOpacity), nameof(Background), nameof(Icon) }) Notify(p);
+        foreach (var p in new[] { nameof(Name), nameof(Time), nameof(DoneLabel), nameof(StateLabel), nameof(Installed), nameof(LastLabel), nameof(IconOpacity), nameof(Background), nameof(Icon) }) Notify(p);
         if (reloadCover && _coverRequested) ReloadCover();
     }
 
@@ -86,6 +89,15 @@ public sealed class GameView : INotifyPropertyChanged
 
     public static string FormatTime(int minutes) =>
         minutes <= 0 ? "0 h" : minutes < 60 ? $"{minutes} min" : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60:00}";
+
+    static readonly System.Globalization.CultureInfo French = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+    public static string FormatDay(DateTime? last) => last is null ? "Jamais" : (DateTime.Today - last.Value.Date).Days switch
+    {
+        <= 0 => "Aujourd’hui",
+        1 => "Hier",
+        _ => last.Value.ToString("d MMM yyyy", French),
+    };
 
     public static string FormatLast(DateTime? last)
     {

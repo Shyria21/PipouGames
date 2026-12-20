@@ -167,7 +167,7 @@ public partial class CloudView : UserControl
 
     void Retrieved(CloudCandidate candidate, LibraryFile found)
     {
-        var games = found.Games.Where(g => !g.Hidden).ToList();
+        var games = found.Games.Where(g => g.Shown).ToList();
         var done = games.Count(g => g.Done);
         FactGames.Text = games.Count.ToString("N0");
         FactGamesLabel.Text = games.Count > 1 ? "jeux" : "jeu";

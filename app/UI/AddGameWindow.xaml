@@ -6,7 +6,7 @@
         FontFamily="{StaticResource TextFont}" FontSize="16">
   <StackPanel Margin="32,28,32,32">
     <TextBlock Text="Ajouter un jeu" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold" FontSize="24"/>
-    <TextBlock Text="Pour les jeux sans launcher. Ceux de Steam, Riot, GOG et des autres launchers arrivent tout seuls." Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    <TextBlock Text="Pour les jeux sans launcher. Ceux de Steam, GOG et des autres launchers arrivent tout seuls." Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,10,0,0"/>
 
     <StackPanel x:Name="SuggestionPanel" Margin="0,24,0,0">
       <TextBlock Text="Trouvés sur ton bureau" FontWeight="SemiBold"/>

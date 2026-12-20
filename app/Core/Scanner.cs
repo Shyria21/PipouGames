@@ -17,6 +17,7 @@ public sealed class FoundGame
     public DateTime? LastPlayed { get; init; }
     public List<string> CoverHints { get; init; } = new();
     public List<string> HeroHints { get; init; } = new();
+    public List<string> SearchNames { get; init; } = new();
 }
 
 public sealed class ScanResult
@@ -37,7 +38,6 @@ public static class Scanner
         (Sources.Ubisoft, UbisoftScanner.Scan),
         (Sources.Ea, EaScanner.Scan),
         (Sources.BattleNet, BattleNetScanner.Scan),
-        (Sources.Riot, RiotScanner.Scan),
         (Sources.Xbox, XboxScanner.Scan),
     };
 

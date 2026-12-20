@@ -10,7 +10,7 @@ static class CloudTests
     static void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"attendu « {expected} », obtenu « {actual} »"); }
 
     static Library Pc(string root, string name) => new(Path.Combine(root, "cloud-" + name), name);
-    static Game Add(Library lib, string id, double hours = 0, string source = Sources.Riot)
+    static Game Add(Library lib, string id, double hours = 0, string source = Sources.BattleNet)
     {
         var g = new Game { Id = id, Name = id, Source = source, Installed = true, CountedSeconds = hours * 3600, LaunchTarget = @"C:\jeux\x.exe" };
         lib.Data.Games.Add(g);

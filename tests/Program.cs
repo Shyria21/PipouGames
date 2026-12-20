@@ -68,15 +68,15 @@ Test("Epic : jeu trouvé, extension et dossier absent ignorés", () =>
     Equal("com.epicgames.launcher://apps/ns%3Ait%3AJeu?action=launch&silent=true", game.LaunchTarget);
 });
 
-Test("Riot : jeu présent, jeu désinstallé ignoré", () =>
+Test("Riot n'est plus suivi : caché, mais ses heures restent", () =>
 {
-    var exe = Write(@"LoL\LeagueClient.exe", "");
-    Write(@"Riot\Metadata\league_of_legends.live\league_of_legends.live.product_settings.yaml", $"locale: fr\nproduct_install_full_path: \"{Path.GetDirectoryName(exe)!.Replace('\\', '/')}\"\n");
-    Write(@"Riot\Metadata\valorant.live\valorant.live.product_settings.yaml", "product_install_full_path: \"C:/absent/VALORANT\"\n");
-    Write(@"Riot\RiotClientInstalls.json", $"{{\"rc_live\":{System.Text.Json.JsonSerializer.Serialize(exe.Replace('\\', '/'))}}}");
-    var game = RiotScanner.Scan(Path.Combine(root, "Riot")).Single();
-    Equal("League of Legends", game.Name);
-    Equal("--launch-product=league_of_legends --launch-patchline=live", game.LaunchArgs);
+    var lib = new Library(Path.Combine(root, "sansriot"));
+    lib.Data.Games.Add(new Game { Id = "riot:x", Name = "X", Source = "Riot", Installed = true, CountedSeconds = 3600 });
+    lib.Merge(Scanner.ScanAll());
+    lib.Save();
+    var g = new Library(Path.Combine(root, "sansriot")).Data.Games.First(g => g.Id == "riot:x");
+    Equal((false, false, 60), (g.Shown, g.Installed, g.TotalMinutes));
+    Equal(false, lib.Data.Games.Any(g => g.Source == "Riot" && g.Id != "riot:x"));
 });
 
 Test("Battle.net : jeu trouvé, launcher lui-même ignoré", () =>
@@ -88,13 +88,27 @@ Test("Battle.net : jeu trouvé, launcher lui-même ignoré", () =>
     Equal("--exec=\"launch Fen\"", game.LaunchArgs);
 });
 
+Test("Images : même nom avec ou sans ™, ® et accents", () =>
+{
+    Equal(ImageService.Normalize("The Sims 4"), ImageService.Normalize("The Sims™ 4"));
+    Equal(ImageService.Normalize("Assassin's Creed Odyssey"), ImageService.Normalize("Assassin’s Creed® Odyssey"));
+    Equal(false, ImageService.Normalize("The Sims 4") == ImageService.Normalize("The Sims™ 4 Seasons"));
+});
+
 Test("EA : fiche d'installation", () =>
 {
     Write(@"EA Games\Jeu\jeu.exe", "");
-    Write(@"EA Games\Jeu\__Installer\installerdata.xml", "<DiPManifest><contentIDs><contentID>123</contentID></contentIDs><gameTitles><gameTitle locale=\"en_US\">Game™</gameTitle></gameTitles><runtime><launcher><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\X\\Install Dir]jeu.exe</filePath><trial>0</trial></launcher></runtime></DiPManifest>");
+    Write(@"EA Games\Jeu\__Installer\installerdata.xml", "<DiPManifest><contentIDs><contentID>123</contentID></contentIDs><gameTitles><gameTitle locale=\"en_US\">Game™</gameTitle><gameTitle locale=\"fr_FR\">Le Jeu™</gameTitle></gameTitles><runtime><launcher><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\X\\Install Dir]jeu.exe</filePath><trial>0</trial></launcher></runtime></DiPManifest>");
     var game = EaScanner.Read(Path.Combine(root, @"EA Games\Jeu"), null)!;
     Equal("ea:123", game.Id);
-    Equal("Game", game.Name);
+    Equal(("Le Jeu", "Game,Jeu"), (game.Name, string.Join(",", game.SearchNames)));
+    var lib = new Library(Path.Combine(root, "ea"));
+    lib.Data.Games.Add(new Game { Id = "ea:123", Name = "Le Jeu", Source = Sources.Ea, ImagesSearchedAt = DateTime.UtcNow });
+    lib.Merge(Result(new[] { Sources.Ea }, game));
+    Equal(null, lib.Data.Games.Single().ImagesSearchedAt); // l'image est recherchée tout de suite avec le nom anglais
+    lib.Data.Games.Single().ImagesSearchedAt = DateTime.UtcNow;
+    lib.Merge(Result(new[] { Sources.Ea }, game));
+    Equal(true, lib.Data.Games.Single().ImagesSearchedAt is not null); // mais une seule fois
     Equal(Path.Combine(root, @"EA Games\Jeu\jeu.exe"), game.LaunchTarget);
 });
 
@@ -141,14 +155,14 @@ Test("Enregistrement, relecture et fichier abîmé", () =>
 Test("Passage d'un PC à l'autre", () =>
 {
     var a = new Library(Path.Combine(root, "pcA"));
-    a.Merge(Result(new[] { Sources.Riot }, Found("riot:x", source: Sources.Riot)));
+    a.Merge(Result(new[] { Sources.BattleNet }, Found("riot:x", source: Sources.BattleNet)));
     a.Data.Games[0].Done = true;
     a.Data.Games[0].ManualMinutes = 600;
     a.AddManual("Perso", @"D:\absent\jeu.exe");
     var copy = Path.Combine(root, "copie.json");
     a.Export(copy);
     var b = new Library(Path.Combine(root, "pcB"));
-    b.Merge(Result(new[] { Sources.Riot }, Found("riot:x", source: Sources.Riot)));
+    b.Merge(Result(new[] { Sources.BattleNet }, Found("riot:x", source: Sources.BattleNet)));
     b.Import(copy);
     b.Import(copy); // deux fois : rien ne doit doubler
     Equal(2, b.Data.Games.Count);
@@ -162,7 +176,7 @@ Test("Repérage du jeu en cours", () =>
     var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     var games = new[]
     {
-        new Game { Id = "dossier", Installed = true, Source = Sources.Riot, InstallDir = @"C:\Jeux\A" },
+        new Game { Id = "dossier", Installed = true, Source = Sources.BattleNet, InstallDir = @"C:\Jeux\A" },
         new Game { Id = "vrac", Installed = true, InstallDir = downloads, LaunchTarget = Path.Combine(downloads, "jeu.exe") },
     };
     Equal("dossier", string.Join(",", PlayTracker.FindRunning(games, new[] { @"c:\jeux\a\bin\a.exe", @"C:\Jeux\AB\b.exe", Path.Combine(downloads, "autre.exe") })));

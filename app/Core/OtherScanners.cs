@@ -171,6 +171,7 @@ public static class UbisoftScanner
                 InstallDir = dir,
                 LaunchTarget = $"uplay://launch/{id}/0",
                 IconPath = Reg.MachineValue(uninstall, "DisplayIcon"),
+                SearchNames = new() { Path.GetFileName(dir) },
             };
         }
     }
@@ -202,6 +203,8 @@ public static class EaScanner
         catch (System.Xml.XmlException) { return null; }
 
         var title = xml.Descendants("gameTitle").FirstOrDefault(t => (string?)t.Attribute("locale") == "fr_FR") ?? xml.Descendants("gameTitle").FirstOrDefault();
+        var english = xml.Descendants("gameTitle").FirstOrDefault(t => (string?)t.Attribute("locale") == "en_US")?.Value;
+        static string Clean(string text) => text.Replace("™", "").Replace("®", "").Trim();
         var exe = xml.Descendants("launcher")
             .Where(l => (string?)l.Element("trial") != "1")
             .Select(l => Regex.Match((string?)l.Element("filePath") ?? "", @"(?:^|\])([^\]]+\.exe)", RegexOptions.IgnoreCase).Groups[1].Value)
@@ -211,7 +214,8 @@ public static class EaScanner
         return new FoundGame
         {
             Id = "ea:" + id,
-            Name = (title?.Value ?? name ?? Path.GetFileName(dir)).Replace("™", "").Replace("®", "").Trim(),
+            Name = Clean(title?.Value ?? name ?? Path.GetFileName(dir)),
+            SearchNames = new[] { english, name, Path.GetFileName(dir) }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => Clean(n!)).Distinct().ToList(),
             Source = Sources.Ea,
             InstallDir = dir,
             LaunchTarget = exe,
@@ -321,68 +325,6 @@ public static class BattleNetScanner
             if (x < 0x80) return value;
         }
         throw new InvalidDataException("product.db illisible");
-    }
-}
-
-public static class RiotScanner
-{
-    static readonly Dictionary<string, string> Names = new()
-    {
-        ["league_of_legends"] = "League of Legends",
-        ["teamfighttactics"] = "Teamfight Tactics",
-        ["valorant"] = "VALORANT",
-        ["bacon"] = "Legends of Runeterra",
-        ["lion"] = "2XKO",
-    };
-
-    public static IEnumerable<FoundGame> Scan() => Scan(Path.Combine(Paths.ProgramData, "Riot Games"));
-
-    public static IEnumerable<FoundGame> Scan(string root)
-    {
-        var metadata = Path.Combine(root, "Metadata");
-        if (!Directory.Exists(metadata)) yield break;
-        var client = FindClient(Path.Combine(root, "RiotClientInstalls.json"));
-
-        foreach (var folder in Directory.EnumerateDirectories(metadata, "*.live"))
-        {
-            var product = Path.GetFileName(folder)[..^".live".Length];
-            var settings = Path.Combine(folder, product + ".live.product_settings.yaml");
-            if (!File.Exists(settings)) continue;
-            var match = Regex.Match(Paths.ReadShared(settings), @"^product_install_full_path:\s*""?([^""\r\n]+)", RegexOptions.Multiline);
-            if (!match.Success) continue;
-            var dir = Paths.Native(match.Groups[1].Value.Trim());
-            // Riot laisse ces fiches après une désinstallation : on vérifie que le jeu est vraiment là
-            if (!Directory.Exists(dir) || !Directory.EnumerateFiles(dir, "*.exe").Any()) continue;
-
-            var icon = Path.Combine(folder, product + ".live.ico");
-            var league = product == "league_of_legends";
-            const string art = "https://ddragon.leagueoflegends.com/cdn/img/champion/";
-            yield return new FoundGame
-            {
-                Id = "riot:" + product,
-                Name = Names.GetValueOrDefault(product) ?? Path.GetFileName(dir),
-                Source = Sources.Riot,
-                InstallDir = dir,
-                LaunchTarget = client,
-                LaunchArgs = client is null ? null : $"--launch-product={product} --launch-patchline=live",
-                IconPath = File.Exists(icon) ? icon : Directory.EnumerateFiles(dir, "*.exe").First(),
-                CoverHints = league ? new() { art + "loading/Ahri_0.jpg" } : new(),
-                HeroHints = league ? new() { art + "splash/Ahri_0.jpg" } : new(),
-            };
-        }
-    }
-
-    static string? FindClient(string file)
-    {
-        if (!File.Exists(file)) return null;
-        try
-        {
-            using var doc = JsonDocument.Parse(Paths.ReadShared(file));
-            foreach (var key in new[] { "rc_live", "rc_default" })
-                if (doc.RootElement.TryGetProperty(key, out var v) && v.GetString() is { } path && File.Exists(path)) return Paths.Native(path);
-        }
-        catch (JsonException) { }
-        return null;
     }
 }
 

@@ -98,6 +98,11 @@ public sealed class Library
             if (f.Installed) g.InstallDir = f.InstallDir;
             if (f.CoverHints.Count > 0) g.CoverHints = f.CoverHints;
             if (f.HeroHints.Count > 0) g.HeroHints = f.HeroHints;
+            if (f.SearchNames.Count > 0 && !f.SearchNames.SequenceEqual(g.SearchNames ?? new()))
+            {
+                g.SearchNames = f.SearchNames;
+                g.ImagesSearchedAt = null; // nouveau nom connu : on cherche l'image sans attendre une semaine
+            }
             // Le launcher peut perdre son historique (réinstallation) : on garde toujours la plus grande valeur connue
             g.LauncherMinutes = Math.Max(g.LauncherMinutes, f.Minutes);
             if (f.LastPlayed > (g.LastPlayed ?? DateTime.MinValue)) g.LastPlayed = f.LastPlayed;
@@ -106,6 +111,7 @@ public sealed class Library
         foreach (var g in Data.Games)
         {
             if (g.Source == Sources.Manual) g.Installed = File.Exists(g.LaunchTarget);
+            else if (!Sources.All.Contains(g.Source)) g.Installed = false;
             else if (scan.CompletedSources.Contains(g.Source) && !seen.Contains(g.Id)) g.Installed = false;
         }
     }

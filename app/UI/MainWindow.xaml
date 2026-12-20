@@ -8,9 +8,9 @@
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
+      <RowDefinition x:Name="HeroRow" Height="*"/>
       <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
+      <RowDefinition x:Name="GamesRow" Height="Auto"/>
     </Grid.RowDefinitions>
 
     <DockPanel x:Name="Header" Margin="40,14,40,10" SizeChanged="OnHeaderSize">
@@ -59,21 +59,42 @@
           </DockPanel>
         </StackPanel>
       </Border>
+      <Border Background="#E60C0C0C" CornerRadius="18" Padding="18,9" Margin="40,16" MaxWidth="640" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=MessageText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+          </Style>
+        </Border.Style>
+        <TextBlock x:Name="MessageText" FontSize="15" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+      </Border>
     </Grid>
 
     <Grid Grid.Row="3">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
-      <DockPanel Margin="40,10,40,0" MinHeight="40">
-        <Button x:Name="SortButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" MinHeight="36" Padding="16,0" FontSize="14" Click="OnSort"/>
-        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinHeight="36" Padding="16,0" FontSize="14" Margin="0,0,10,0" Visibility="Collapsed" Click="OnUpdate"/>
-        <TextBlock x:Name="CountText" Foreground="{StaticResource Soft}" FontSize="14" VerticalAlignment="Center"/>
-        <TextBlock x:Name="MessageText" Foreground="White" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="20,0" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+      <DockPanel Margin="40,18,40,8">
+        <ui:RoundBorder DockPanel.Dock="Right" VerticalAlignment="Center" Background="{StaticResource Fill}" Padding="3" Margin="8,0,0,0" AutomationProperties.Name="Affichage">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="RailChoice" Style="{StaticResource ViewChoice}" GroupName="View" Tag="{StaticResource RailIcon}" ToolTip="Rangée de jaquettes" AutomationProperties.Name="Rangée de jaquettes" IsChecked="True" Checked="OnViewChoice"/>
+            <RadioButton x:Name="TableChoice" Style="{StaticResource ViewChoice}" GroupName="View" Tag="{StaticResource TableIcon}" ToolTip="Tableau" AutomationProperties.Name="Tableau" Checked="OnViewChoice"/>
+          </StackPanel>
+        </ui:RoundBorder>
+        <Button x:Name="SortButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Height="40" MinHeight="40" Padding="16,0" FontSize="14" VerticalAlignment="Center" Click="OnSort"/>
+        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="40" MinHeight="40" Padding="16,0" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed" Click="OnUpdate"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+          <TextBlock x:Name="HoursText" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold" FontSize="30" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
+          <TextBlock x:Name="CountText" Foreground="{StaticResource Soft}" FontSize="14" Margin="0,4,0,0"/>
+        </StackPanel>
+        <!-- Part de chaque launcher dans les heures affichées -->
+        <StackPanel x:Name="HoursPanel" VerticalAlignment="Center" Margin="0,0,28,0">
+          <WrapPanel x:Name="HoursLegend"/>
+          <Grid x:Name="HoursBar" Height="14" Margin="0,5,0,0"/>
+        </StackPanel>
       </DockPanel>
-      <ListBox x:Name="Rail" Grid.Row="1" Height="318" Background="Transparent" BorderThickness="0" Padding="34,6,0,4" Foreground="White"
-               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+      <ListBox x:Name="Rail" Grid.Row="1" Height="296" Background="Transparent" BorderThickness="0" Padding="34,6,0,4" Foreground="White"
+               ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="OnRailScroll"
                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                AutomationProperties.Name="Jeux" SelectionChanged="OnSelect" PreviewMouseWheel="OnRailWheel" KeyDown="OnRailKey">
         <ListBox.ItemsPanel>
@@ -118,6 +139,67 @@
           </Style>
         </ListBox.ItemContainerStyle>
       </ListBox>
+      <Button x:Name="PreviousButton" Grid.Row="1" Style="{StaticResource PrimaryButton}" Width="52" Height="52" Padding="0" Margin="12,98,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" Focusable="False" AutomationProperties.Name="Jeux précédents" Click="OnPrevious">
+        <Path Style="{StaticResource LineIcon}" Stroke="Black" Data="{StaticResource PreviousIcon}"/>
+      </Button>
+      <Button x:Name="NextButton" Grid.Row="1" Style="{StaticResource PrimaryButton}" Width="52" Height="52" Padding="0" Margin="0,98,24,0" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed" Focusable="False" AutomationProperties.Name="Jeux suivants" Click="OnNext">
+        <Path Style="{StaticResource LineIcon}" Stroke="Black" Data="{StaticResource NextIcon}"/>
+      </Button>
+      <DockPanel x:Name="TablePanel" Grid.Row="1" Margin="39,8,21,12" Visibility="Collapsed">
+        <Grid x:Name="TableHeader" DockPanel.Dock="Top" Height="32" Margin="9,0,27,0" TextElement.FontSize="14" TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource Soft}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/><ColumnDefinition Width="180"/><ColumnDefinition Width="110"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="1" Text="Jeu"/>
+          <TextBlock Grid.Column="2" Text="Launcher"/>
+          <TextBlock Grid.Column="3" Text="Temps de jeu" TextAlignment="Right"/>
+          <TextBlock Grid.Column="4" Text="Dernière partie" Margin="32,0,0,0"/>
+          <TextBlock Grid.Column="5" Text="Avancement"/>
+        </Grid>
+        <ListBox x:Name="TableList" Background="Transparent" BorderThickness="0" Padding="0" Foreground="White" AlternationCount="2" HorizontalContentAlignment="Stretch"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                 AutomationProperties.Name="Jeux" SelectionChanged="OnSelect" KeyDown="OnRailKey">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+              <Setter Property="Foreground" Value="White"/>
+              <!-- Suit la largeur visible, sinon un nom long pousse les colonnes hors de la fenêtre -->
+              <Setter Property="Width" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}"/>
+              <Setter Property="Cursor" Value="Hand"/>
+              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Box" Background="Transparent" CornerRadius="10" Height="52" Padding="8,0">
+                      <Grid TextElement.Foreground="{TemplateBinding Foreground}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/><ColumnDefinition Width="180"/><ColumnDefinition Width="110"/>
+                      </Grid.ColumnDefinitions>
+                        <Grid Width="40" Height="40" HorizontalAlignment="Left">
+                          <Border Background="{Binding Background}" CornerRadius="4"><Image Source="{Binding Icon}" Width="26" Height="26" Opacity="{Binding IconOpacity}" RenderOptions.BitmapScalingMode="HighQuality"/></Border>
+                          <Border CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality"><Border.Background><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/></Border.Background></Border>
+                        </Grid>
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Source}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Time}" TextAlignment="Right" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="4" Text="{Binding LastLabel}" VerticalAlignment="Center" Margin="32,0,0,0"/>
+                        <TextBlock Grid.Column="5" Text="{Binding DoneLabel}" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="ItemsControl.AlternationIndex" Value="1"><Setter TargetName="Box" Property="Background" Value="#121212"/></Trigger>
+                      <DataTrigger Binding="{Binding Installed}" Value="False"><Setter Property="Foreground" Value="#B8B8B8"/></DataTrigger>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource Fill}"/></Trigger>
+                      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Box" Property="Background" Value="White"/><Setter Property="Foreground" Value="Black"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+        </ListBox>
+      </DockPanel>
       <StackPanel x:Name="EmptyPanel" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
         <TextBlock x:Name="EmptyText" FontSize="18" HorizontalAlignment="Center"/>
         <Button x:Name="ResetButton" Style="{StaticResource SoftButton}" Content="Voir tous les jeux" HorizontalAlignment="Center" Margin="0,16,0,0" Click="OnReset"/>

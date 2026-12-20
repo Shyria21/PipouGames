@@ -10,11 +10,10 @@ public static class Sources
     public const string Ubisoft = "Ubisoft";
     public const string Ea = "EA";
     public const string BattleNet = "Battle.net";
-    public const string Riot = "Riot";
     public const string Xbox = "Xbox";
     public const string Manual = "Autres";
 
-    public static readonly string[] All = { Steam, Epic, Gog, Ubisoft, Ea, BattleNet, Riot, Xbox, Manual };
+    public static readonly string[] All = { Steam, Epic, Gog, Ubisoft, Ea, BattleNet, Xbox, Manual };
 }
 
 /// <summary>Un jeu tel qu'il est enregistré dans bibliotheque.json.</summary>
@@ -61,10 +60,14 @@ public sealed class Game
     public string? CustomHero { get; set; }
     public List<string> CoverHints { get; set; } = new();
     public List<string> HeroHints { get; set; } = new();
+    /// <summary>Autres noms du jeu (anglais, dossier) pour trouver ses images quand le nom affiché est traduit.</summary>
+    public List<string> SearchNames { get; set; } = new();
     public DateTime? ImagesSearchedAt { get; set; }
 
     [JsonIgnore] public int TotalMinutes => LauncherMinutes + ManualMinutes + (int)((CountedSeconds + OtherSeconds) / 60);
 
+    /// <summary>Faux pour un jeu retiré, ou venu d'un launcher que PipouGames ne suit plus (Riot) : ses heures restent dans le fichier.</summary>
+    [JsonIgnore] public bool Shown => !Hidden && Sources.All.Contains(Source);
     /// <summary>Steam et GOG Galaxy tiennent déjà leur propre compteur.</summary>
     [JsonIgnore] public bool CountedByLauncher => Source is Sources.Steam or Sources.Gog;
 }
@@ -74,6 +77,8 @@ public sealed class LibraryFile
     public int Version { get; set; } = 1;
     public bool TrayNoticeShown { get; set; }
     public string Sort { get; set; } = "recent";
+    /// <summary>Jeux affichés en tableau plutôt qu'en rangée de jaquettes, au choix sur chaque PC.</summary>
+    public bool Table { get; set; }
     public List<Game> Games { get; set; } = new();
 
     public string? PcId { get; set; }

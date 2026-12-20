@@ -16,6 +16,10 @@
     <Geometry x:Key="SearchIcon">M3.5,9 a5.5,5.5 0 1 1 11,0 a5.5,5.5 0 1 1 -11,0 M13.2,13.2 L17,17</Geometry>
     <Geometry x:Key="CloseIcon">M5,5 L15,15 M15,5 L5,15</Geometry>
     <Geometry x:Key="PlusIcon">M10,4 V16 M4,10 H16</Geometry>
+    <Geometry x:Key="NextIcon">M8,4 L14,10 L8,16</Geometry>
+    <Geometry x:Key="PreviousIcon">M12,4 L6,10 L12,16</Geometry>
+    <Geometry x:Key="RailIcon">M3,5 H5 V15 H3 Z M9,5 H11 V15 H9 Z M15,5 H17 V15 H15 Z</Geometry>
+    <Geometry x:Key="TableIcon">M4,5 H16 M4,10 H16 M4,15 H16</Geometry>
     <Style x:Key="LineIcon" TargetType="Path">
       <Setter Property="Width" Value="20"/>
       <Setter Property="Height" Value="20"/>
@@ -110,6 +114,26 @@
       <Setter Property="Margin" Value="0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template" Value="{StaticResource PillTemplate}"/>
+    </Style>
+    <!-- Choix de l'affichage : rangée ou tableau. L'icône est dans Tag -->
+    <Style x:Key="ViewChoice" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <ui:RoundBorder x:Name="Box" Width="42" Height="34" Background="Transparent">
+              <Path Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                    Stroke="{TemplateBinding Foreground}" Fill="{TemplateBinding Foreground}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </ui:RoundBorder>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource FillHover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="White"/><Setter Property="Foreground" Value="Black"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="PillCheck" TargetType="CheckBox">
       <Setter Property="Foreground" Value="{StaticResource Soft}"/>

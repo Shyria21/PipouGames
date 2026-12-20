@@ -64,7 +64,12 @@ public sealed class ImageService
 
             var missing = Find(g, ImageKind.Cover) is null || Find(g, ImageKind.Hero) is null;
             if (!missing || !online) return;
-            if (g.Source != Sources.Steam && reachable) reachable = await SearchSteam(g);
+            if (g.Source != Sources.Steam && reachable) 
+                foreach (var name in (g.SearchNames ?? new()).Prepend(g.Name).DistinctBy(Normalize))
+                {
+                    reachable &= await SearchSteam(g, name);
+                    if (Find(g, ImageKind.Cover) is not null) break;
+                }
             if (reachable) g.ImagesSearchedAt = DateTime.UtcNow;
         }
         finally { _slots.Release(); }
@@ -105,14 +110,14 @@ public sealed class ImageService
     }
 
     /// <summary>Pour les jeux des autres launchers : cherche le même nom exact dans le magasin Steam.</summary>
-    async Task<bool> SearchSteam(Game g)
+    async Task<bool> SearchSteam(Game g, string title)
     {
         try
         {
-            var json = await Http.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(g.Name)}&l=english&cc=US");
+            var json = await Http.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(title)}&l=english&cc=US");
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("items", out var items)) return true;
-            var wanted = Normalize(g.Name);
+            var wanted = Normalize(title);
             foreach (var item in items.EnumerateArray())
             {
                 if (!item.TryGetProperty("name", out var name) || Normalize(name.GetString() ?? "") != wanted || !item.TryGetProperty("id", out var id)) continue;
@@ -128,7 +133,8 @@ public sealed class ImageService
         catch (JsonException) { return true; }
     }
 
-    static string Normalize(string name) => string.Concat(name.Normalize(NormalizationForm.FormKD).Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    /// <summary>Nom réduit à ses lettres et chiffres. « ™ » est retiré d'abord, sinon il devient les lettres « TM ».</summary>
+    public static string Normalize(string name) => string.Concat(name.Replace("™", "").Replace("℠", "").Normalize(NormalizationForm.FormKD).Where(char.IsLetterOrDigit)).ToLowerInvariant();
 
     static bool IsImage(byte[] bytes)
     {

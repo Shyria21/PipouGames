@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
-        Rail.ItemsSource = _shown;
+        ShowView();
         SourceInitialized += (_, _) => UseDarkTitleBar();
         Loaded += async (_, _) => await ScanAsync();
         Loaded += async (_, _) => await CheckUpdateAsync();
@@ -70,12 +70,17 @@ public partial class MainWindow : Window
         try
         {
             var result = await Task.Run(Scanner.ScanAll);
+            var searchedBefore = _library.Data.Games.Where(g => g.ImagesSearchedAt is not null).Select(g => g.Id).ToHashSet();
             var installedBefore = _library.Data.Games.ToDictionary(g => g.Id, g => g.Installed);
             _library.Merge(result);
             _firstScanDone = true;
             _lastScan = DateTime.Now;
             foreach (var view in _views.Values)
-                view.Refresh(reloadCover: installedBefore.TryGetValue(view.Game.Id, out var was) && was != view.Game.Installed);
+            {
+                var searchAgain = view.Game.ImagesSearchedAt is null && searchedBefore.Contains(view.Game.Id);
+                view.Refresh(reloadCover: searchAgain || installedBefore.TryGetValue(view.Game.Id, out var was) && was != view.Game.Installed);
+                if (searchAgain && view == _current) _ = LoadHeroAsync(view);
+            }
             TrySave();
             Rebuild();
             foreach (var error in result.Errors) App.Log(new InvalidOperationException(error));
@@ -93,7 +98,7 @@ public partial class MainWindow : Window
         _filling = true;
         try
         {
-            var games = _library.Data.Games.Where(g => !g.Hidden).ToList();
+            var games = _library.Data.Games.Where(g => g.Shown).ToList();
             var sources = Sources.All.Where(s => games.Any(g => g.Source == s)).ToList();
             if (_source != AllSources && !sources.Contains(_source)) _source = AllSources;
             FillSources(sources);
@@ -119,13 +124,14 @@ public partial class MainWindow : Window
             }
 
             var keep = _current is not null && views.Contains(_current) ? _current : views.FirstOrDefault();
-            Rail.SelectedItem = keep;
-            if (keep is not null && keep != _current) Rail.ScrollIntoView(keep);
+            GameList.SelectedItem = keep;
+            if (keep is not null && keep != _current) GameList.ScrollIntoView(keep);
             Show(keep);
 
             SortButton.Content = "Trier : " + Sorts.First(s => s.Key == _library.Data.Sort || s.Key == "recent" && Sorts.All(x => x.Key != _library.Data.Sort)).Label.ToLowerInvariant();
             var done = views.Count(v => v.Game.Done);
-            CountText.Text = $"{views.Count} {(views.Count > 1 ? "jeux" : "jeu")}, {views.Sum(v => (long)v.Game.TotalMinutes) / 60:N0} h de jeu, {done} {(done > 1 ? "terminés" : "terminé")}";
+            ShowHours(views);
+            CountText.Text = $"{views.Count} {(views.Count > 1 ? "jeux" : "jeu")}, {done} {(done > 1 ? "terminés" : "terminé")}";
             EmptyPanel.Visibility = views.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ResetButton.Visibility = games.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             EmptyText.Text = games.Count > 0 ? "Aucun jeu ne correspond."
@@ -134,6 +140,60 @@ public partial class MainWindow : Window
         finally { _filling = false; }
         CloudPanel.ShowWall();
     }
+
+    // ---------- Heures par launcher ----------
+
+    /// <summary>Chaque launcher garde toujours sa couleur, quels que soient les filtres.</summary>
+    static readonly Dictionary<string, Brush> SourceColors = new()
+    {
+        [Sources.Steam] = Solid(0x338CED), [Sources.Epic] = Solid(0xE76624), [Sources.Gog] = Solid(0x00A888), [Sources.Ubisoft] = Solid(0xD28E05),
+        [Sources.Ea] = Solid(0xE24D8B), [Sources.BattleNet] = Solid(0x0AAC23), [Sources.Xbox] = Solid(0x9887EF), [Sources.Manual] = Solid(0x8A8A8A),
+    };
+
+    static Brush Solid(int rgb)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+        brush.Freeze();
+        return brush;
+    }
+
+    void ShowHours(List<GameView> views)
+    {
+        var total = views.Sum(v => (long)v.Game.TotalMinutes);
+        HoursText.Text = $"{total / 60:N0} h";
+        HoursLegend.Children.Clear();
+        HoursBar.Children.Clear();
+        HoursBar.ColumnDefinitions.Clear();
+        HoursPanel.Visibility = total > 0 ? Visibility.Visible : Visibility.Hidden;
+        foreach (var source in Sources.All)
+        {
+            var minutes = views.Where(v => v.Game.Source == source).Sum(v => (long)v.Game.TotalMinutes);
+            if (minutes == 0) continue;
+            var time = minutes < 60 ? $"{minutes} min" : $"{minutes / 60:N0} h";
+            var share = minutes * 100d / total;
+
+            var label = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+            label.Inlines.Add(new System.Windows.Documents.Run(source + "  ") { FontWeight = FontWeights.SemiBold });
+            label.Inlines.Add(new System.Windows.Documents.Run(time) { Foreground = (Brush)FindResource("Soft") });
+            var key = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 4) };
+            key.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(3), Background = SourceColors[source], Margin = new Thickness(0, 1, 7, 0) });
+            key.Children.Add(label);
+            HoursLegend.Children.Add(key);
+
+            var part = new Border
+            {
+                Background = SourceColors[source], CornerRadius = new CornerRadius(4), Margin = new Thickness(HoursBar.Children.Count == 0 ? 0 : 3, 0, 0, 0),
+                ToolTip = $"{source} : {time}, {(share < 1 ? "moins de 1" : Math.Min(Math.Round(share), minutes == total ? 100 : 99).ToString())} %",
+            };
+            HoursBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(minutes, GridUnitType.Star), MinWidth = 9 });
+            Grid.SetColumn(part, HoursBar.Children.Count);
+            HoursBar.Children.Add(part);
+        }
+        FitLegend();
+    }
+
+    /// <summary>Fenêtre étroite et beaucoup de launchers : les noms restent au passage de la souris sur la barre, pour laisser la place au jeu.</summary>
+    void FitLegend() => HoursLegend.Visibility = Header.ActualWidth < 1240 && HoursLegend.Children.Count > 2 ? Visibility.Collapsed : Visibility.Visible;
 
     GameView ViewOf(Game g)
     {
@@ -199,6 +259,8 @@ public partial class MainWindow : Window
     void OnHeaderSize(object sender, SizeChangedEventArgs e)
     {
         var narrow = e.NewSize.Width < 1240;
+        ShowUpdateLabel();
+        FitLegend();
         if (narrow == (Header.Children[0] == FilterPanel)) return;
         Header.Children.Remove(FilterPanel);
         DockPanel.SetDock(FilterPanel, narrow ? Dock.Bottom : Dock.Left);
@@ -210,9 +272,11 @@ public partial class MainWindow : Window
     void OnHeroSize(object sender, SizeChangedEventArgs e)
     {
         var small = e.NewSize.Height < 320;
-        InfoPanel.Padding = small ? new Thickness(24, 16, 24, 18) : new Thickness(32, 28, 32, 32);
-        InfoPanel.Margin = small ? new Thickness(40, 0, 40, 14) : new Thickness(40, 0, 40, 36);
-        InfoButtons.Margin = new Thickness(0, small ? 14 : 24, 0, 0);
+        var tiny = e.NewSize.Height < 180;
+        SubtitleText.Visibility = tiny ? Visibility.Collapsed : Visibility.Visible;
+        InfoPanel.Padding = tiny ? new Thickness(24, 8, 24, 10) : small ? new Thickness(24, 16, 24, 18) : new Thickness(32, 28, 32, 32);
+        InfoPanel.Margin = tiny ? new Thickness(40, 0, 40, 4) : small ? new Thickness(40, 0, 40, 14) : new Thickness(40, 0, 40, 36);
+        InfoButtons.Margin = new Thickness(0, tiny ? 8 : small ? 14 : 24, 0, 0);
         TitleText.FontSize = small ? 26 : 34;
         TitleText.LineHeight = small ? 32 : 38;
         TitleText.MaxHeight = small ? 32 : 114;
@@ -231,9 +295,38 @@ public partial class MainWindow : Window
         Rebuild();
     }
 
+    // ---------- Rangée ou tableau ----------
+
+    ListBox GameList => _library.Data.Table ? TableList : Rail;
+
+    /// <summary>Seule la liste visible est remplie. En tableau, l'image laisse plus de place aux jeux.</summary>
+    void ShowView()
+    {
+        var table = _library.Data.Table;
+        (table ? TableChoice : RailChoice).IsChecked = true;
+        Rail.Visibility = table ? Visibility.Collapsed : Visibility.Visible;
+        TablePanel.Visibility = table ? Visibility.Visible : Visibility.Collapsed;
+        if (table) PreviousButton.Visibility = NextButton.Visibility = Visibility.Collapsed;
+        HeroRow.Height = new GridLength(table ? 37 : 1, GridUnitType.Star);
+        HeroRow.MinHeight = table ? 190 : 0;
+        GamesRow.Height = table ? new GridLength(63, GridUnitType.Star) : GridLength.Auto;
+        (table ? Rail : TableList).ItemsSource = null;
+        GameList.ItemsSource = _shown;
+        GameList.SelectedItem = _current;
+        if (_current is not null) Dispatcher.BeginInvoke(() => GameList.ScrollIntoView(_current), DispatcherPriority.Loaded);
+    }
+
+    void OnViewChoice(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized || _library.Data.Table == (sender == TableChoice)) return;
+        _library.Data.Table = sender == TableChoice;
+        ShowView();
+        TrySave();
+    }
+
     void OnSelect(object sender, SelectionChangedEventArgs e)
     {
-        if (!_filling && Rail.SelectedItem is GameView view) Show(view);
+        if (!_filling && GameList.SelectedItem is GameView view) Show(view);
     }
 
     async void Show(GameView? view)
@@ -290,6 +383,26 @@ public partial class MainWindow : Window
         if (FindScroll(Rail) is not { } scroll) return;
         scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset - e.Delta * 1.4);
         e.Handled = true;
+    }
+
+    /// <summary>Les flèches n'apparaissent que s'il reste des jeux de leur côté.</summary>
+    void OnRailScroll(object sender, ScrollChangedEventArgs e)
+    {
+        var rail = Rail.Visibility == Visibility.Visible;
+        PreviousButton.Visibility = rail && e.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed;
+        NextButton.Visibility = rail && e.HorizontalOffset < e.ExtentWidth - e.ViewportWidth - 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void OnPrevious(object sender, RoutedEventArgs e) => MoveRail(-1);
+    void OnNext(object sender, RoutedEventArgs e) => MoveRail(1);
+
+    /// <summary>Avance d'un écran, en nombre entier de jaquettes.</summary>
+    void MoveRail(int direction)
+    {
+        const double cover = 166;
+        if (FindScroll(Rail) is not { } scroll) return;
+        var step = Math.Max(1, Math.Floor(scroll.ViewportWidth / cover) - 1) * cover;
+        scroll.ScrollToHorizontalOffset(Math.Round(scroll.HorizontalOffset / cover) * cover + direction * step);
     }
 
     static ScrollViewer? FindScroll(DependencyObject root)
@@ -366,7 +479,7 @@ public partial class MainWindow : Window
         {
             var elapsed = Math.Min(_sinceTick.Elapsed.TotalSeconds, 40); // une mise en veille ne compte pas
             _sinceTick.Restart();
-            var games = _library.Data.Games.Where(g => !g.Hidden).ToList();
+            var games = _library.Data.Games.Where(g => g.Shown).ToList();
             var running = await Task.Run(() => PlayTracker.FindRunning(games, PlayTracker.RunningPrograms()));
             bool counted = false, ended = false, rescan = false;
             foreach (var g in games)
@@ -471,12 +584,19 @@ public partial class MainWindow : Window
         OnReset(sender, e);
         if (_shown.FirstOrDefault(v => v.Game == game) is { } view)
         {
-            Rail.SelectedItem = view;
-            Rail.ScrollIntoView(view);
+            GameList.SelectedItem = view;
+            GameList.ScrollIntoView(view);
         }
     }
 
     // ---------- Mises à jour ----------
+
+    void ShowUpdateLabel()
+    {
+        if (_updater.Ready is null) return;
+        UpdateButton.Content = Header.ActualWidth < 1240 ? "Mettre à jour" : $"Mettre à jour vers {_updater.Ready}";
+        UpdateButton.ToolTip = $"Version {_updater.Ready}";
+    }
 
     async Task CheckUpdateAsync(bool announce = false)
     {
@@ -488,7 +608,7 @@ public partial class MainWindow : Window
             var state = await Task.Run(_updater.CheckAsync);
             if (state == UpdateState.Ready)
             {
-                UpdateButton.Content = $"Mettre à jour vers {_updater.Ready}";
+                ShowUpdateLabel();
                 UpdateButton.Visibility = Visibility.Visible;
                 if (announce) Say("Une mise à jour est prête");
             }
@@ -524,7 +644,7 @@ public partial class MainWindow : Window
             ("Enregistrer une copie de ma bibliothèque…", Export),
             ("Récupérer la bibliothèque d’un autre PC…", Import),
         };
-        var hidden = _library.Data.Games.Where(g => g.Hidden).ToList();
+        var hidden = _library.Data.Games.Where(g => g.Hidden && Sources.All.Contains(g.Source)).ToList();
         if (hidden.Count > 0) items.Add(($"Remettre les jeux retirés ({hidden.Count})", () =>
         {
             foreach (var g in hidden) g.SetHidden(false);
@@ -543,7 +663,7 @@ public partial class MainWindow : Window
             _library.Data.Sort = s.Key;
             TrySave();
             Rebuild();
-            if (_current is not null) Rail.ScrollIntoView(_current);
+            if (_current is not null) GameList.ScrollIntoView(_current);
         }))));
         for (var i = 0; i < Sorts.Length; i++) ((MenuItem)menu.Items[i]).IsChecked = Sorts[i].Key == _library.Data.Sort;
     }
