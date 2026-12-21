@@ -591,6 +591,8 @@ public partial class MainWindow : Window
 
     // ---------- Mises à jour ----------
 
+    UpdateState? _updateState;
+
     void ShowUpdateLabel()
     {
         if (_updater.Ready is null) return;
@@ -606,6 +608,7 @@ public partial class MainWindow : Window
         {
             if (announce) Say("Recherche d’une mise à jour…");
             var state = await Task.Run(_updater.CheckAsync);
+            _updateState = state;
             if (state == UpdateState.Ready)
             {
                 ShowUpdateLabel();
@@ -652,6 +655,7 @@ public partial class MainWindow : Window
             Rebuild();
         }));
         items.Add(($"Chercher une mise à jour (version {_updater.Current})", async () => await CheckUpdateAsync(announce: true)));
+        items.Add(("À propos", () => new AboutWindow(_updater.Current, _updateState, _updater.Ready) { Owner = this }.ShowDialog()));
         items.Add(("Quitter", () => ((App)Application.Current).Quit()));
         OpenMenu(MenuButton, items);
     }

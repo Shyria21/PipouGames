@@ -79,6 +79,13 @@
       </Style.Triggers>
     </Style>
 
+    <Style x:Key="DiscordButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
+      <Setter Property="Background" Value="#5865F2"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#4752C4"/></Trigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="RoundButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
       <Setter Property="Width" Value="44"/>
       <Setter Property="Padding" Value="0"/>

@@ -1,1 +1,1 @@
-- Les images des jeux récents hors Steam, comme Assassin's Creed Black Flag Resynced, sont maintenant trouvées
+- Nouveau : « À propos » dans le menu •••, avec la version installée et ses nouveautés
