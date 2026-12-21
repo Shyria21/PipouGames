@@ -91,19 +91,21 @@ public partial class CloudView : UserControl
     {
         var current = _host.CloudSettings?.Service;
         ChoicePanel.Children.Clear();
-        foreach (var service in CloudServices.Available())
+        AddSection("CLOUDS SUR CE PC");
+        foreach (var service in CloudServices.Clouds)
         {
-            var row = new DockPanel();
-            row.Children.Add(new Image { Source = IconOf(service), Width = 40, Height = 40, Margin = new Thickness(0, 0, 18, 0) });
-            var note = new TextBlock { Text = service == current ? "Utilisé en ce moment" : service == CloudServices.OneDrive ? "Compte Microsoft" : service == CloudServices.Google ? "Compte Google" : "Compte Dropbox", Foreground = (Brush)FindResource("Soft"), FontSize = 16, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(note, Dock.Right);
-            row.Children.Add(note);
-            row.Children.Add(new TextBlock { Text = service, FontSize = 19, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            var button = new Button { Content = row, Style = (Style)FindResource("Choice"), IsEnabled = service != current };
-            System.Windows.Automation.AutomationProperties.SetName(button, service);
-            button.Click += (_, _) => Connect(service);
-            ChoicePanel.Children.Add(button);
+            var root = CloudServices.RootOf(service);
+            var help = service switch
+            {
+                CloudServices.OneDrive => "Connecte-toi à OneDrive pour le choisir",
+                CloudServices.Google => "Installe « Google Drive pour ordinateur » pour le choisir",
+                _ => "Installe l’application Dropbox pour le choisir",
+            };
+            AddChoice(service, root ?? help, service == current ? "Utilisé en ce moment" : root is null ? "Pas installé" : "Installé",
+                root is not null && service != current, () => Connect(service));
         }
+        AddSection("SANS CLOUD");
+        AddChoice(CloudServices.Folder, "Clé USB, autre disque, NAS, ou un autre cloud (iCloud, MEGA, pCloud…)", current == CloudServices.Folder ? "Utilisé en ce moment" : "", true, PickFolder);
 
         if (_welcome)
         {
@@ -113,33 +115,56 @@ public partial class CloudView : UserControl
         }
         else if (current is not null)
         {
-            Layout("Changer de cloud", "", $"Ta bibliothèque sera copiée dans le nouveau cloud. L’ancienne sauvegarde reste dans {current}, mais ne sera plus mise à jour.", choices: true, error: error);
+            Layout("Changer d’endroit", "", $"Ta bibliothèque sera copiée au nouvel endroit. L’ancienne sauvegarde reste dans « {CloudServices.DisplayName(current)} », mais ne sera plus mise à jour.", choices: true, error: error);
             Buttons(null, null, "Retour", Connected);
         }
         else
         {
-            Layout("Sauvegarde", "Choisis où garder une copie de ta bibliothèque : tes jeux, tes heures et tes « Terminé ». Tu la retrouveras si tu changes de PC.", choices: true, error: error);
+            Layout("Sauvegarde", "Choisis où garder une copie de ta bibliothèque : tes jeux, tes heures et tes « Terminé ». Avec un cloud, tu la retrouves sur tous tes PC.", choices: true, error: error);
         }
+    }
+
+    void AddSection(string text) => ChoicePanel.Children.Add(new TextBlock
+    {
+        Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x9A, 0x9A, 0x9A)),
+        Margin = new Thickness(0, ChoicePanel.Children.Count == 0 ? 0 : 8, 0, 10),
+    });
+
+    void AddChoice(string service, string detail, string note, bool enabled, Action run)
+    {
+        var row = new DockPanel();
+        row.Children.Add(new Image { Source = IconOf(service), Width = 40, Height = 40, Margin = new Thickness(0, 0, 18, 0) });
+        var tag = new TextBlock { Text = note, Foreground = (Brush)FindResource("Soft"), FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+        DockPanel.SetDock(tag, Dock.Right);
+        row.Children.Add(tag);
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = CloudServices.DisplayName(service), FontSize = 19, FontWeight = FontWeights.SemiBold });
+        text.Children.Add(new TextBlock { Text = detail, FontSize = 14, Foreground = (Brush)FindResource("Soft"), TextTrimming = TextTrimming.CharacterEllipsis });
+        row.Children.Add(text);
+        var button = new Button { Content = row, Style = (Style)FindResource("Choice"), IsEnabled = enabled };
+        System.Windows.Automation.AutomationProperties.SetName(button, CloudServices.DisplayName(service));
+        button.Click += (_, _) => run();
+        ChoicePanel.Children.Add(button);
+    }
+
+    void PickFolder()
+    {
+        var usb = DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == DriveType.Removable && d.IsReady)?.RootDirectory.FullName;
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Où ranger ta sauvegarde ?", InitialDirectory = usb };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) Connect(CloudServices.Folder, dialog.FolderName);
     }
 
     // ---------- 2. Se connecter ----------
 
-    async void Connect(string service)
+    async void Connect(string service, string? folder = null)
     {
         _work?.Cancel();
         var work = _work = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-        Who(service, "");
-        var page = "";
-        if (service == CloudServices.OneDrive) Layout("Un instant…", "PipouGames regarde dans ton OneDrive si ta bibliothèque y est déjà.", who: true);
-        else
-        {
-            Layout("Termine dans ton navigateur", $"La page de connexion de {(service == CloudServices.Google ? "Google" : "Dropbox")} vient de s’ouvrir. Connecte-toi, puis reviens ici : la suite se fait toute seule.",
-                "PipouGames ne voit jamais ton mot de passe et n’a accès qu’à son propre dossier.", who: true);
-            Buttons("Rouvrir la page", () => { if (page.Length > 0) _host.OpenPage(page); }, "Annuler", () => { work.Cancel(); Choose(); });
-        }
+        Who(service, folder is null ? "" : CloudServices.DescribePlace(folder));
+        Layout("Un instant…", folder is null ? $"PipouGames regarde dans ton {service} si ta bibliothèque y est déjà." : "PipouGames regarde si ta bibliothèque est déjà dans ce dossier.", who: true);
         try
         {
-            var candidate = await _host.PrepareCloudAsync(service, url => { page = url; _host.OpenPage(url); }, work.Token);
+            var candidate = await _host.PrepareCloudAsync(service, folder, work.Token);
             if (work.IsCancellationRequested || !IsOpen) return;
             _host.Activate();
             _candidate = candidate;
@@ -147,18 +172,18 @@ public partial class CloudView : UserControl
             else await AcceptAsync();
         }
         catch (OperationCanceledException) when (work != _work || !IsOpen) { }
-        catch (OperationCanceledException) { if (Title.Text == "Termine dans ton navigateur") Choose("La connexion a pris trop de temps. Réessaie quand tu veux."); }
+        catch (OperationCanceledException) { Choose("Ça a pris trop de temps. Réessaie quand tu veux."); }
         catch (Exception e)
         {
             App.Log(e);
-            if (!work.IsCancellationRequested && IsOpen) Choose(MainWindow.CloudError(e, service));
+            if (!work.IsCancellationRequested && IsOpen) Choose(MainWindow.CloudError(e, CloudServices.DisplayName(service)));
         }
     }
 
     void Who(string service, string? account)
     {
         WhoIcon.Source = IconOf(service);
-        WhoName.Text = service;
+        WhoName.Text = CloudServices.DisplayName(service);
         WhoAccount.Text = account ?? "";
         WhoAccount.Visibility = Show(!string.IsNullOrEmpty(account));
     }
@@ -179,7 +204,6 @@ public partial class CloudView : UserControl
             $"Dernière sauvegarde {When(found.SavedAt)}, depuis « {found.PcName} ». Elle sera réunie avec les jeux de ce PC, sans rien effacer.", who: true, facts: true);
         Buttons("Récupérer ma bibliothèque", async () => await AcceptAsync(), "Pas maintenant", () =>
         {
-            _host.DropCandidate(candidate);
             if (_welcome) Close(); else if (_host.CloudSettings is null) Choose(); else Connected();
         });
     }
@@ -195,7 +219,7 @@ public partial class CloudView : UserControl
         if (_welcome)
         {
             Close();
-            _host.Say(candidate.Found is null ? $"Ta bibliothèque sera sauvegardée dans {candidate.Service}" : "Ta bibliothèque est récupérée");
+            _host.Say(candidate.Found is null ? $"Ta bibliothèque sera sauvegardée dans « {CloudServices.DisplayName(candidate.Service)} »" : "Ta bibliothèque est récupérée");
         }
         else Connected();
     }
@@ -207,17 +231,18 @@ public partial class CloudView : UserControl
         if (_host.CloudSettings is not { } settings) { Choose(); return; }
         Layout("Sauvegarde", "", connected: true);
         ServiceIcon.Source = IconOf(settings.Service);
-        ServiceName.Text = settings.Service;
+        ServiceName.Text = CloudServices.DisplayName(settings.Service);
         ServiceAccount.Text = settings.Account ?? "";
         ServiceAccount.Visibility = Show(!string.IsNullOrEmpty(settings.Account));
-        ChangeButton.Visibility = Show(CloudServices.Available().Count() > 1);
+        NoteText.Text = _host.CloudNote ?? "";
+        NotePanel.Visibility = Show(_host.CloudNote is not null);
         AutoSwitch.IsChecked = settings.Auto;
         FolderText.Text = _host.CloudFolder ?? "";
         FolderRow.Visibility = Show(_host.CloudFolder is not null);
         LastText.Text = settings.LastSync is { } last ? $"Dernière sauvegarde : {When(last)}" : "Pas encore sauvegardé";
         TotalText.Text = _host.Totals();
         PcText.Text = _host.PcNames();
-        DisconnectText.Text = $"Ta bibliothèque reste sur ce PC et dans {settings.Service}";
+        DisconnectText.Text = settings.Service == CloudServices.Folder ? "Ta bibliothèque reste sur ce PC et dans ce dossier" : $"Ta bibliothèque reste sur ce PC et dans {settings.Service}";
         SetError(_host.CloudProblem ?? "");
     }
 
@@ -281,6 +306,7 @@ public partial class CloudView : UserControl
         {
             CloudServices.OneDrive => new[] { ("#2A8FE6", "M13,38 a10,10 0 0 1 -2,-19.8 A13,13 0 0 1 35.5,18 A10.2,10.2 0 0 1 37,38 z") },
             CloudServices.Google => new[] { ("#FBBC04", "M17,6 h14 l15,26 H32 z"), ("#34A853", "M17,6 L2,32 l7,11 L24,18 z"), ("#4285F4", "M16,32 h30 l-7,11 H9 z") },
+            CloudServices.Folder => new[] { ("#9A9A9A", "M4,10 a3,3 0 0 1 3,-3 h11 l4,5 h19 a3,3 0 0 1 3,3 v22 a3,3 0 0 1 -3,3 H7 a3,3 0 0 1 -3,-3 z") },
             _ => new[] { ("#3D7BFF", "M13,5 l11,7 -11,7 L2,12 z M35,5 l11,7 -11,7 -11,-7 z M13,19 l11,7 -11,7 -11,-7 z M35,19 l11,7 -11,7 -11,-7 z M24,29 l11,7 -11,7 -11,-7 z") },
         };
         var group = new DrawingGroup();

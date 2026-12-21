@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using PipouGames.Core;
 
-/// <summary>Essais de la sauvegarde : deux PC simulés, un faux OneDrive, un faux Google et un faux Dropbox.</summary>
+/// <summary>Essais de la sauvegarde : deux PC simulés, un faux OneDrive et des dossiers.</summary>
 static class CloudTests
 {
     static void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"attendu « {expected} », obtenu « {actual} »"); }
@@ -109,12 +109,12 @@ static class CloudTests
         test("Cloud : OneDrive par le dossier de Windows, et message clair s'il est absent", () =>
         {
             CloudServices.TestOneDrive = Path.Combine(root, "OneDrive");
-            try { new OneDriveFolder().ListAsync(default).GetAwaiter().GetResult(); throw new Exception("aurait dû être refusé"); }
+            try { new SyncedFolder(CloudServices.OneDrive).ListAsync(default).GetAwaiter().GetResult(); throw new Exception("aurait dû être refusé"); }
             catch (CloudSignInException) { }
             Directory.CreateDirectory(CloudServices.TestOneDrive);
             var (a, b) = (Pc(root, "g1"), Pc(root, "g2"));
             Add(a, "x", 2);
-            Sync(a, new OneDriveFolder()); Sync(b, new OneDriveFolder()); Sync(a, new OneDriveFolder());
+            Sync(a, new SyncedFolder(CloudServices.OneDrive)); Sync(b, new SyncedFolder(CloudServices.OneDrive)); Sync(a, new SyncedFolder(CloudServices.OneDrive));
             Equal(120, Get(b, "x").TotalMinutes);
             Equal(2, Directory.GetFiles(Path.Combine(CloudServices.TestOneDrive, "PipouGames")).Length);
         });
@@ -124,17 +124,17 @@ static class CloudTests
             var drive = Directory.CreateDirectory(CloudServices.TestOneDrive = Path.Combine(root, "OneDrive2")).FullName;
             var (a, b) = (Pc(root, "h1"), Pc(root, "h2"));
             Add(a, "x", 2);
-            var (ca, cb) = (new OneDriveFolder(), new OneDriveFolder());
+            var (ca, cb) = (new SyncedFolder(CloudServices.OneDrive), new SyncedFolder(CloudServices.OneDrive));
             Sync(a, ca); Sync(b, cb);
             var target = Directory.CreateDirectory(Path.Combine(drive, "Documents", "Jeux")).FullName;
             ca.MoveAsync(target).GetAwaiter().GetResult();
-            Equal(@"Documents\Jeux\PipouGames", ca.Relative);
+            Equal(@"Documents\Jeux\PipouGames", ca.Setting);
             Equal(false, Directory.Exists(Path.Combine(drive, "PipouGames")));
             Get(b, "x").CountedSeconds = 3600;
             Sync(b, cb); Sync(a, ca);
-            Equal((ca.Relative, 180), (cb.Relative, Get(a, "x").TotalMinutes));
+            Equal((ca.Setting, 180), (cb.Setting, Get(a, "x").TotalMinutes));
             var fresh = Pc(root, "h3");
-            Sync(fresh, new OneDriveFolder());
+            Sync(fresh, new SyncedFolder(CloudServices.OneDrive));
             Equal(180, Get(fresh, "x").TotalMinutes);
             Equal(3, Directory.GetFiles(drive, "*", SearchOption.AllDirectories).Length);
             foreach (var outside in new[] { root, drive + "-autre" })
@@ -142,29 +142,32 @@ static class CloudTests
                 catch (InvalidDataException) { }
         });
 
-        foreach (var service in new[] { CloudServices.Google, CloudServices.Dropbox })
-            test($"Cloud : {service}, connexion, envoi, relecture, puis accès retiré", () =>
-            {
-                using var server = new FakeCloud();
-                CloudServices.UseTestServer(server.Address);
-                var a = Pc(root, service + "1");
-                Add(a, "x", 2);
-                var tokens = new TokenStore(a.Folder);
-                CloudServices.SignInFor(service, tokens).RunAsync(url => _ = server.UserAccepts(url), new CancellationTokenSource(15000).Token).GetAwaiter().GetResult();
-                Equal(false, Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(a.Folder, "cloud.dat"))).Contains("refresh-ok"));
-                var cloud = CloudServices.Open(service, tokens);
-                Equal("ludo@exemple.fr", cloud.AccountAsync(default).GetAwaiter().GetResult());
-                Sync(a, cloud);
-                Get(a, "x").CountedSeconds += 3600;
-                Sync(a, CloudServices.Open(service, tokens)); // remplace, ne crée pas un second fichier
-                Equal(1, server.Files.Count);
-                var b = Pc(root, service + "2");
-                Sync(b, cloud);
-                Equal(180, Get(b, "x").TotalMinutes);
-                server.Revoked = true;
-                try { CloudServices.Open(service, tokens).ListAsync(default).GetAwaiter().GetResult(); throw new Exception("aurait dû être refusé"); }
-                catch (CloudSignInException) { }
-            });
+        test("Cloud : dossier Dropbox lu dans info.json", () =>
+        {
+            Equal(@"D:\Dropbox", CloudServices.DropboxFromInfo("{\"personal\":{\"path\":\"D:\\\\Dropbox\"}}"));
+            Equal(@"E:\Pro", CloudServices.DropboxFromInfo("{\"business\":{\"path\":\"E:\\\\Pro\"}}"));
+            Equal((string?)null, CloudServices.DropboxFromInfo("{ coupé"));
+        });
+
+        test("Cloud : dossier de mon choix, partagé, déplacé, puis débranché", () =>
+        {
+            var place = Path.Combine(root, "cle");
+            var folder = new SyncedFolder(CloudServices.Folder, SyncedFolder.TargetIn(place));
+            Equal(Path.Combine(place, "PipouGames"), folder.Setting);
+            var (a, b) = (Pc(root, "k1"), Pc(root, "k2"));
+            Add(a, "x", 2);
+            Sync(a, folder); Sync(b, new SyncedFolder(CloudServices.Folder, folder.Setting));
+            Equal(120, Get(b, "x").TotalMinutes);
+            var other = Directory.CreateDirectory(Path.Combine(root, "disque")).FullName;
+            folder.MoveAsync(other).GetAwaiter().GetResult();
+            Equal((Path.Combine(other, "PipouGames"), false), (folder.Setting, Directory.Exists(Path.Combine(place, "PipouGames"))));
+            var used = DriveInfo.GetDrives().Select(d => char.ToUpperInvariant(d.Name[0])).ToHashSet();
+            var free = "QRSTUVWXYZ".First(l => !used.Contains(l));
+            var gone = new SyncedFolder(CloudServices.Folder, free + @":\PipouGames");
+            Equal(false, gone.Reachable());
+            try { Sync(a, gone); throw new Exception("aurait dû attendre"); }
+            catch (CloudWaitingException) { }
+        });
     }
 
     sealed class MemoryCloud : ICloud
@@ -177,82 +180,4 @@ static class CloudTests
         public Task WriteAsync(string name, string text, CancellationToken token) { Files[name] = text; Writes++; return Task.CompletedTask; }
     }
 
-    sealed class FakeCloud : IDisposable
-    {
-        readonly HttpListener _http = new();
-        string _challenge = "";
-        public string Address { get; }
-        public Dictionary<string, string> Files = new();
-        public bool Revoked;
-
-        public FakeCloud()
-        {
-            Address = "http://localhost:" + Random.Shared.Next(20000, 40000);
-            _http.Prefixes.Add(Address + "/");
-            _http.Start();
-            _ = Task.Run(async () =>
-            {
-                while (_http.IsListening)
-                {
-                    HttpListenerContext c;
-                    try { c = await _http.GetContextAsync(); } catch { return; }
-                    try { Answer(c); } catch (Exception e) { Send(c, 500, e.Message); }
-                }
-            });
-        }
-
-        /// <summary>Joue le rôle du navigateur : une fausse réponse d'abord, qui doit être ignorée, puis la bonne.</summary>
-        public async Task UserAccepts(string url)
-        {
-            var q = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
-            if (q["code_challenge_method"] != "S256") return;
-            _challenge = q["code_challenge"]!;
-            using var http = new HttpClient();
-            await http.GetAsync(q["redirect_uri"] + "?code=pirate&state=faux");
-            await http.GetAsync(q["redirect_uri"] + "?code=bon&state=" + q["state"]);
-        }
-
-        void Answer(HttpListenerContext c)
-        {
-            var path = c.Request.Url!.AbsolutePath;
-            var body = new StreamReader(c.Request.InputStream).ReadToEnd();
-            if (path.EndsWith("/token"))
-            {
-                var form = System.Web.HttpUtility.ParseQueryString(body);
-                var good = !Revoked && (form["grant_type"] == "refresh_token" ? form["refresh_token"] == "refresh-ok"
-                    : form["code"] == "bon" && Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(form["code_verifier"]!))).TrimEnd('=').Replace('+', '-').Replace('/', '_') == _challenge);
-                Send(c, good ? 200 : 400, good ? "{\"access_token\":\"acces\",\"refresh_token\":\"refresh-ok\",\"expires_in\":3600}" : "{\"error\":\"invalid_grant\"}");
-                return;
-            }
-            if (c.Request.Headers["Authorization"] != "Bearer acces") { Send(c, 401, ""); return; }
-            var arg = c.Request.Headers["Dropbox-API-Arg"] is { } h ? JsonDocument.Parse(h).RootElement.GetProperty("path").GetString()!.TrimStart('/') : "";
-            switch (c.Request.HttpMethod + " " + path)
-            {
-                case "GET /google/drive/v3/about": Send(c, 200, "{\"user\":{\"emailAddress\":\"ludo@exemple.fr\"}}"); break;
-                case "GET /google/drive/v3/files": Send(c, 200, JsonSerializer.Serialize(new { files = Files.Keys.Select(k => new { id = "id-" + k, name = k }) })); break;
-                case "POST /google/upload/drive/v3/files":
-                    var name = body.Split("\"name\":\"")[1].Split('"')[0];
-                    if (!body.Contains("appDataFolder")) { Send(c, 403, ""); break; }
-                    Files[name] = body[body.LastIndexOf("\r\n\r\n{", StringComparison.Ordinal)..body.LastIndexOf("\r\n--", StringComparison.Ordinal)].Trim();
-                    Send(c, 200, "{\"id\":\"id-" + name + "\"}");
-                    break;
-                case "POST /dropbox/2/users/get_current_account": Send(c, 200, "{\"email\":\"ludo@exemple.fr\"}"); break;
-                case "POST /dropbox/2/files/list_folder": Send(c, 200, JsonSerializer.Serialize(new { entries = Files.Keys.Select(k => new { name = k }) })); break;
-                case "POST /dropbox/2/files/upload": Files[arg] = body; Send(c, 200, "{}"); break;
-                case "POST /dropbox/2/files/download": Send(c, 200, Files[arg]); break;
-                case var get when get.StartsWith("GET /google/drive/v3/files/id-"): Send(c, 200, Files[path.Split("id-")[1]]); break;
-                case var patch when patch.StartsWith("PATCH /google/upload/drive/v3/files/id-"): Files[path.Split("id-")[1]] = body; Send(c, 200, "{}"); break;
-                default: Send(c, 404, ""); break;
-            }
-        }
-
-        static void Send(HttpListenerContext c, int status, string text)
-        {
-            c.Response.StatusCode = status;
-            c.Response.OutputStream.Write(Encoding.UTF8.GetBytes(text));
-            c.Response.Close();
-        }
-
-        public void Dispose() => _http.Close();
-    }
 }

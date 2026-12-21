@@ -1,1 +1,1 @@
-- Nouveau : « À propos » dans le menu •••, avec la version installée et ses nouveautés
+- Sauvegarde : en plus de OneDrive, tu peux choisir Google Drive, Dropbox (avec leur application pour PC) ou un dossier de ton choix, comme une clé USB

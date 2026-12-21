@@ -62,12 +62,9 @@ public partial class App : Application
         _args = e.Args.Where(a => a != "--apres-maj").ToArray();
         _updater = Updater.ForThisProgram(t >= 0 && t + 1 < e.Args.Length ? e.Args[t + 1] : null);
 
-        CloudServices.Configure(System.Reflection.Assembly.GetExecutingAssembly());
-        // --onedrive-test <dossier>, --cloud-test <adresse> : faux clouds sur ce PC (pour les essais)
+        // --onedrive-test <dossier> : faux OneDrive sur ce PC (pour les essais)
         var o = Array.IndexOf(e.Args, "--onedrive-test");
         if (o >= 0 && o + 1 < e.Args.Length) CloudServices.TestOneDrive = e.Args[o + 1];
-        var c = Array.IndexOf(e.Args, "--cloud-test");
-        if (c >= 0 && c + 1 < e.Args.Length) CloudServices.UseTestServer(e.Args[c + 1]);
 
         _window = new MainWindow(library, _updater);
         _window.ContentRendered += (_, _) => _updater.Clean();

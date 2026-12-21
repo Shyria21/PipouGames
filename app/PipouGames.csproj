@@ -10,11 +10,9 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AssemblyName>PipouGames</AssemblyName>
     <RootNamespace>PipouGames</RootNamespace>
-    <Version>1.5.2</Version>
+    <Version>1.5.3</Version>
     <!-- Compôte et dépôt GitHub des mises à jour, sous la forme compte/depot. Vide : pas de mises à jour. -->
     <DepotMaj>Shyria21/PipouGames</DepotMaj>
-    <!-- Identifiant de PipouGames chez Dropbox. Vide : le service n'est pas proposé. Pour Google : fichier client_secret_*.json dans ce dossier. -->
-    <DropboxId></DropboxId>
     <ApplicationIcon>Assets\pipou.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NeutralLanguage>fr</NeutralLanguage>
@@ -34,7 +32,6 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="DepotMaj" Value="$(DepotMaj)" />
-    <AssemblyMetadata Include="DropboxId" Value="$(DropboxId)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -49,7 +46,6 @@
     <Resource Include="Assets\pipou.ico" />
     <Resource Include="Assets\discord.png" />
     <EmbeddedResource Include="..\NOUVEAUTES.md" LogicalName="nouveautes.md" />
-    <EmbeddedResource Include="client_secret_*.json" LogicalName="google.json" />
   </ItemGroup>
 
 </Project>

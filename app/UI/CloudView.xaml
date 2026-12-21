@@ -105,13 +105,16 @@
           <StackPanel x:Name="ConnectedPanel" Margin="0,24,0,0">
             <Border Background="#1A1A1A" CornerRadius="18" Padding="22,18">
               <DockPanel>
-                <Button x:Name="ChangeButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Changer de cloud" VerticalAlignment="Center" Click="OnChange"/>
+                <Button x:Name="ChangeButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Changer d’endroit" VerticalAlignment="Center" Click="OnChange"/>
                 <Image x:Name="ServiceIcon" Width="40" Height="40" Margin="0,0,18,0"/>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock x:Name="ServiceName" FontWeight="SemiBold" FontSize="19"/>
                   <TextBlock x:Name="ServiceAccount" Foreground="{StaticResource Soft}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
               </DockPanel>
+            </Border>
+            <Border x:Name="NotePanel" Background="#2A2215" CornerRadius="14" Padding="16,12" Margin="0,12,0,0">
+              <TextBlock x:Name="NoteText" Foreground="#F3D39A" FontSize="15" TextWrapping="Wrap" LineHeight="21"/>
             </Border>
             <Border x:Name="FolderRow" Style="{StaticResource Row}" Margin="0,6,0,0">
               <DockPanel>
