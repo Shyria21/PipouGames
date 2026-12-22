@@ -37,6 +37,7 @@ public partial class SettingsView : UserControl
         _filling = false;
         QuietRow.IsEnabled = on;
         QuietRow.Opacity = on ? 1 : 0.45;
+        InstallPanel.Visibility = ((App)Application.Current).CanInstall ? Visibility.Visible : Visibility.Collapsed;
         var hidden = _host.HiddenGames().Count;
         HiddenText.Text = hidden > 1 ? $"{hidden} jeux cachés de ta bibliothèque" : "1 jeu caché de ta bibliothèque";
         HiddenRow.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -67,6 +68,7 @@ public partial class SettingsView : UserControl
         if (!_filling) _host.SetCloseQuits(QuitChoice.IsChecked == true);
     }
 
+    void OnInstall(object sender, RoutedEventArgs e) => ((App)Application.Current).OfferInstall(_host);
     void OnExport(object sender, RoutedEventArgs e) => _host.Export();
 
     async void OnImport(object sender, RoutedEventArgs e)

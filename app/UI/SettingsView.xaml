@@ -67,6 +67,16 @@
             <RadioButton x:Name="QuitChoice" Style="{StaticResource Card}" Margin="6,0,0,0" Content="Quitter complètement" Tag="Ne compte plus rien une fois fermé" Checked="OnCloseChoice"/>
           </UniformGrid>
 
+          <StackPanel x:Name="InstallPanel">
+            <TextBlock Text="Installation" Style="{StaticResource Section}"/>
+            <Border Style="{StaticResource Row}" BorderThickness="0">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Installer…" VerticalAlignment="Center" Margin="20,0,0,0" Click="OnInstall"/>
+                <StackPanel><TextBlock Text="Installer PipouGames sur ce PC" Style="{StaticResource RowTitle}"/><TextBlock Text="Dans Program Files, avec un raccourci sur le bureau" Style="{StaticResource RowText}"/></StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+
           <TextBlock Text="Ma bibliothèque" Style="{StaticResource Section}"/>
           <Border Style="{StaticResource Row}">
             <DockPanel>

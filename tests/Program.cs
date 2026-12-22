@@ -277,6 +277,53 @@ Test("Mise a jour : fichier abime, empreinte absente, autre adresse ou fichier m
     Equal(false, File.Exists(Path.Combine(root, @"maj3\PipouGames.maj.exe")));
 });
 
+Test("Mise a jour : telechargee ailleurs quand le programme est dans Program Files", () =>
+{
+    var program = Write(@"maj4\PipouGames.exe", "ancienne version");
+    var staging = Path.Combine(root, "maj4-utilisateur");
+    var json = $"{{\"tag_name\":\"v2.0.0\",\"assets\":[{{\"name\":\"PipouGames.exe\",\"size\":{newProgram.Length},\"digest\":\"sha256:{Sha(newProgram)}\",\"browser_download_url\":\"https://github.com/a/b/releases/download/v/PipouGames.exe\"}}]}}";
+    var user = new Updater("a/b", new Version(1, 0, 0), program, null, new FakeGitHub(json, newProgram), staging);
+    Equal(UpdateState.Ready, user.CheckAsync().GetAwaiter().GetResult());
+    Equal((1, true), (Directory.GetFiles(Path.GetDirectoryName(program)!).Length, File.Exists(user.Staged)));
+    // Un autre programme a remplacé le fichier téléchargé : l'administrateur le refuse et reprend celui de GitHub
+    File.WriteAllText(user.Staged, "programme pirat!");
+    var admin = new Updater("a/b", new Version(1, 0, 0), program, null, new FakeGitHub(json, newProgram));
+    Installation.CopyContent(user.Staged, admin.Staged);
+    Equal(UpdateState.Ready, admin.CheckAsync().GetAwaiter().GetResult());
+    admin.Install();
+    Equal("nouvelle version", File.ReadAllText(program));
+    user.Clean();
+    Equal(false, File.Exists(user.Staged));
+});
+
+Test("Installation : fichiers, raccourcis, liste de Windows, remplacement puis retrait", () =>
+{
+    var place = Path.Combine(root, "installation");
+    var install = new Installation(place);
+    var user = Microsoft.Win32.Registry.CurrentUser;
+    const string list = @"Software\PipouGames-essai\Uninstall";
+    try
+    {
+        Equal(null, install.Installed);
+        var source = Write("telecharge.exe", "un");
+        File.WriteAllText(source + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3");
+        install.Install(source, new Version(1, 7, 0));
+        Equal(("un", true, true), (File.ReadAllText(install.Program), File.Exists(Path.Combine(place, "Bureau", "PipouGames.lnk")), File.Exists(Path.Combine(place, "Menu", "PipouGames.lnk"))));
+        Equal((true, false), (install.Contains(install.Program.ToUpperInvariant()), install.Contains(source)));
+        Equal(false, File.Exists(install.Program + ":Zone.Identifier"));
+        File.WriteAllText(source, "deux");
+        install.Install(source, new Version(1, 8, 0));
+        using (var key = user.OpenSubKey(list)!) Equal(("1.8.0", $"\"{install.Program}\" --desinstaller"), ((string)key.GetValue("DisplayVersion")!, (string)key.GetValue("UninstallString")!));
+        Equal(("deux", 1), (File.ReadAllText(install.Program), Directory.GetFiles(Path.GetDirectoryName(install.Program)!).Length));
+        install.Uninstall();
+        using (var key = user.OpenSubKey(list)) Equal(true, key is null);
+        Equal(0, Directory.GetFiles(place, "*.lnk", SearchOption.AllDirectories).Length);
+        for (var n = 0; n < 60 && Directory.Exists(Path.GetDirectoryName(install.Program)); n++) Thread.Sleep(200);
+        Equal(false, Directory.Exists(Path.GetDirectoryName(install.Program)));
+    }
+    finally { user.DeleteSubKeyTree(list, false); }
+});
+
 CloudTests.Run(root, Test);
 
 Directory.Delete(root, true);

@@ -85,6 +85,8 @@ public sealed class LibraryFile
     public bool CloseQuits { get; set; }
     /// <summary>Lancé par Windows, PipouGames reste près de l'horloge sans ouvrir sa fenêtre. Propre à chaque PC.</summary>
     public bool QuietStart { get; set; } = true;
+    /// <summary>L'utilisateur a choisi de garder PipouGames sans l'installer : on ne repose plus la question.</summary>
+    public bool StayPortable { get; set; }
     public List<Game> Games { get; set; } = new();
 
     public string? PcId { get; set; }

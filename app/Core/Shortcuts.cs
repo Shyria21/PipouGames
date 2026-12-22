@@ -11,7 +11,7 @@ public static class Shortcuts
     {
         "Microsoft", "Google", "Mozilla", "Adobe", "Discord", "Valve", "Epic Games", "Electronic Arts", "Ubisoft", "Blizzard",
         "GOG", "Riot Games", "Logitech", "CPUID", "Guru3D", "MSI", "Micro-Star", "GitHub", "NVIDIA", "Advanced Micro Devices", "Intel",
-        "Brave", "Opera", "Spotify", "VideoLAN", "Anthropic", "OBS", "Zoom", "Razer", "Corsair", "7-Zip", "win.rar",
+        "Brave", "Opera", "Spotify", "VideoLAN", "Anthropic", "OBS", "Zoom", "Razer", "Corsair", "7-Zip", "win.rar", "PipouGames",
     };
 
     static readonly string[] NotGameFolders = { @"\Microsoft Office\", @"\Windows\", @"\WindowsApps\", @"\Riot Client\", @"\steamapps\" };

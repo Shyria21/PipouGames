@@ -24,13 +24,18 @@ public sealed class Updater
     public Version Current { get; }
     public Version? Ready { get; private set; }
 
-    string Staged => Path.ChangeExtension(_program, ".maj.exe");
-    string Old => Path.ChangeExtension(_program, ".ancien.exe");
+    readonly string? _staging;
+
+    /// <summary>Nouvelle version téléchargée : à côté du programme, ou dans un dossier de l'utilisateur quand le programme est dans Program Files.</summary>
+    public string Staged => _staging is null ? Path.ChangeExtension(_program, ".maj.exe") : Path.Combine(_staging, "PipouGames.maj.exe");
+    public string Old => Path.ChangeExtension(_program, ".ancien.exe");
 
     /// <param name="repository">« compte/depot » sur GitHub ; vide = pas de mises à jour.</param>
     /// <param name="testServer">Faux GitHub pour les essais, accepté seulement sur ce PC.</param>
-    public Updater(string repository, Version current, string program, string? testServer = null, HttpMessageHandler? handler = null)
+    /// <param name="staging">Dossier où télécharger, si celui du programme est réservé à l'administrateur.</param>
+    public Updater(string repository, Version current, string program, string? testServer = null, HttpMessageHandler? handler = null, string? staging = null)
     {
+        _staging = staging;
         _program = program;
         Current = Normalize(current);
         var local = testServer is not null && Uri.TryCreate(testServer, UriKind.Absolute, out var uri) && uri.IsLoopback;
@@ -43,11 +48,11 @@ public sealed class Updater
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("PipouGames");
     }
 
-    public static Updater ForThisProgram(string? testServer)
+    public static Updater ForThisProgram(string? testServer, string? staging = null)
     {
         var assembly = Assembly.GetExecutingAssembly();
         var repository = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "DepotMaj")?.Value ?? "";
-        return new Updater(repository, assembly.GetName().Version ?? new Version(0, 0, 0), Environment.ProcessPath!, testServer);
+        return new Updater(repository, assembly.GetName().Version ?? new Version(0, 0, 0), Environment.ProcessPath!, testServer, staging: staging);
     }
 
     /// <summary>Cherche une version plus récente et la télécharge. Lève une exception si GitHub ou le fichier pose problème.</summary>
@@ -100,6 +105,7 @@ public sealed class Updater
         using var answer = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, limit.Token);
         answer.EnsureSuccessStatusCode();
         await using var source = await answer.Content.ReadAsStreamAsync(limit.Token);
+        if (_staging is not null) Directory.CreateDirectory(_staging);
         await using var target = new FileStream(Staged, FileMode.Create, FileAccess.Write, FileShare.None);
         var buffer = new byte[81920];
         long total = 0;
@@ -142,7 +148,11 @@ public sealed class Updater
     /// <summary>Efface l'ancienne version une fois la nouvelle bien ouverte.</summary>
     public void Clean()
     {
-        try { File.Delete(Old); }
+        try
+        {
+            if (_staging is null) File.Delete(Old); // dans Program Files, l'administrateur s'en est chargé
+            else if (Directory.Exists(_staging)) File.Delete(Staged);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // encore en train de se fermer : au prochain démarrage
     }
 

@@ -4,7 +4,9 @@ Tous tes jeux dans une seule bibliothèque, avec ton temps de jeu et les jeux te
 
 ## [Télécharger PipouGames](https://github.com/Shyria21/PipouGames/releases/latest/download/PipouGames.exe)
 
-Pour Windows 10 et 11 (64 bits). Range le fichier dans un dossier à toi, par exemple Documents, puis ouvre-le. Les mises à jour sont ensuite proposées dans le logiciel.
+Pour Windows 10 et 11 (64 bits). Ouvre le fichier téléchargé, puis clique sur « Installer » : PipouGames se range dans Program Files, avec un raccourci sur le bureau. Les mises à jour sont ensuite proposées dans le logiciel.
+
+Pour le retirer : Paramètres de Windows, Applications installées, PipouGames. Ta bibliothèque et tes heures restent sur le PC.
 
 Tes jeux, tes heures et tes comptes restent sur ton PC et dans ton propre cloud : rien n'est envoyé ici.
 

@@ -628,14 +628,17 @@ public partial class MainWindow : Window
         finally { _updating = false; }
     }
 
-    void OnUpdate(object sender, RoutedEventArgs e)
+    async void OnUpdate(object sender, RoutedEventArgs e)
     {
-        try { ((App)Application.Current).RestartUpdated(); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
+        UpdateButton.IsEnabled = false;
+        try { await ((App)Application.Current).RestartUpdatedAsync(); }
+        catch (Win32Exception error) when (error.NativeErrorCode == 1223) { Say("Mise à jour annulée"); } // refusé dans la fenêtre de Windows
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
         {
             App.Log(error);
             Say("Mise à jour impossible : " + error.Message);
         }
+        finally { UpdateButton.IsEnabled = true; }
     }
 
     // ---------- Menus ----------

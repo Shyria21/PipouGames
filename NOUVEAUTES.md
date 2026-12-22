@@ -1,4 +1,3 @@
-- Nouvel écran « Réglages » dans le menu •••
-- Tu peux lancer PipouGames au démarrage de Windows, discrètement près de l'horloge
-- Quand tu fermes la fenêtre, PipouGames peut rester près de l'horloge ou se fermer complètement
-- Le menu ••• est plus court : la copie, la récupération d'un autre PC et les jeux retirés sont dans « Réglages »
+- PipouGames s'installe maintenant dans Program Files, avec un raccourci sur le bureau et dans le menu Démarrer
+- Tu peux le désinstaller depuis les applications de Windows. Ta bibliothèque et tes heures sont gardées
+- Pour chaque mise à jour, Windows te demande ton autorisation si PipouGames est installé
