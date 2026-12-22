@@ -86,6 +86,38 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Lignes de réglages et interrupteurs -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Box" Width="56" Height="32" CornerRadius="16" Background="#5C5C5C" Padding="5,0">
+              <Ellipse x:Name="Dot" Width="22" Height="22" Fill="White" HorizontalAlignment="Left"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="White"/><Setter TargetName="Dot" Property="Fill" Value="Black"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Row" TargetType="Border">
+      <Setter Property="BorderBrush" Value="#333333"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="0,18"/>
+    </Style>
+    <Style x:Key="RowTitle" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="RowText" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Soft}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
+
     <Style x:Key="RoundButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
       <Setter Property="Width" Value="44"/>
       <Setter Property="Padding" Value="0"/>

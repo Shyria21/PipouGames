@@ -36,7 +36,7 @@ public partial class App : Application
         }
         if (!first)
         {
-            _show.Set();
+            if (!e.Args.Contains(WindowsStartup.Quiet)) _show.Set();
             Shutdown();
             return;
         }
@@ -59,20 +59,26 @@ public partial class App : Application
 
         // --maj-test <adresse> : faux GitHub sur ce PC (pour les essais)
         var t = Array.IndexOf(e.Args, "--maj-test");
-        _args = e.Args.Where(a => a != "--apres-maj").ToArray();
+        _args = e.Args.Where(a => a != "--apres-maj" && a != WindowsStartup.Quiet).ToArray();
         _updater = Updater.ForThisProgram(t >= 0 && t + 1 < e.Args.Length ? e.Args[t + 1] : null);
 
         // --onedrive-test <dossier> : faux OneDrive sur ce PC (pour les essais)
         var o = Array.IndexOf(e.Args, "--onedrive-test");
         if (o >= 0 && o + 1 < e.Args.Length) CloudServices.TestOneDrive = e.Args[o + 1];
 
-        _window = new MainWindow(library, _updater);
+        // Les essais (--donnees) ne touchent jamais au démarrage de Windows
+        var startup = i < 0 ? new WindowsStartup(Environment.ProcessPath!) : new WindowsStartup(Environment.ProcessPath!, @"Software\PipouGames-essai");
+        try { startup.Repair(library.Data.QuietStart); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException) { Log(error); }
+
+        _window = new MainWindow(library, _updater) { Startup = startup };
         _window.ContentRendered += (_, _) => _updater.Clean();
         if (e.Args.Contains("--apres-maj")) _window.Say($"PipouGames est passé en version {_updater.Current}");
         if (o >= 0) _window.UseForTests(e.Args.Contains("--ouvrir-sauvegarde"));
         _window.HiddenToTray += OnHiddenToTray;
         CreateTray();
-        _window.Show();
+        if (!e.Args.Contains(WindowsStartup.Quiet) || library.IsNew) _window.Show();
+        _window.Begin();
 
         new Thread(() =>
         {
@@ -105,7 +111,11 @@ public partial class App : Application
 
     public void Quit()
     {
-        _window?.SaveNow();
+        if (_window is not null)
+        {
+            _window.Quitting = true;
+            _window.SaveNow();
+        }
         if (_tray is not null)
         {
             _tray.Visible = false;

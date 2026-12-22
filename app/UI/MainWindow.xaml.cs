@@ -49,8 +49,6 @@ public partial class MainWindow : Window
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         ShowView();
         SourceInitialized += (_, _) => UseDarkTitleBar();
-        Loaded += async (_, _) => await ScanAsync();
-        Loaded += async (_, _) => await CheckUpdateAsync();
         _updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
         _updateTimer.Start();
         Activated += async (_, _) => { if (DateTime.Now - _lastScan > TimeSpan.FromMinutes(1)) await ScanAsync(); };
@@ -60,6 +58,9 @@ public partial class MainWindow : Window
         StartCloud();
         Rebuild();
     }
+
+    /// <summary>Premier travail après l'ouverture. Ne dépend pas de l'affichage : au démarrage discret, la fenêtre reste cachée.</summary>
+    public async void Begin() => await Task.WhenAll(OpenCloudAsync(), ScanAsync(), CheckUpdateAsync());
 
     // ---------- Recherche des jeux ----------
 
@@ -244,7 +245,7 @@ public partial class MainWindow : Window
 
     void OnWindowKey(object sender, KeyEventArgs e)
     {
-        if (CloudPanel.IsOpen) return;
+        if (CloudPanel.IsOpen || SettingsPanel.IsOpen) return;
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) ShowSearch(true);
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused)
         {
@@ -644,21 +645,41 @@ public partial class MainWindow : Window
         var items = new List<(string, Action)>
         {
             ("Chercher les nouveaux jeux", async () => await ScanAsync(announce: true)),
-            ("Sauvegarde dans le cloud…", () => CloudPanel.Open(this, welcome: false)),
-            ("Enregistrer une copie de ma bibliothèque…", Export),
-            ("Récupérer la bibliothèque d’un autre PC…", Import),
+            ("Sauvegarde…", () => CloudPanel.Open(this, welcome: false)),
+            ("Réglages…", () => SettingsPanel.Open(this)),
+            ("Chercher une mise à jour", async () => await CheckUpdateAsync(announce: true)),
+            ("À propos", () => new AboutWindow(_updater.Current, _updateState, _updater.Ready) { Owner = this }.ShowDialog()),
+            ("Quitter", () => ((App)Application.Current).Quit()),
         };
-        var hidden = _library.Data.Games.Where(g => g.Hidden && Sources.All.Contains(g.Source)).ToList();
-        if (hidden.Count > 0) items.Add(($"Remettre les jeux retirés ({hidden.Count})", () =>
-        {
-            foreach (var g in hidden) g.SetHidden(false);
-            TrySave();
-            Rebuild();
-        }));
-        items.Add(($"Chercher une mise à jour (version {_updater.Current})", async () => await CheckUpdateAsync(announce: true)));
-        items.Add(("À propos", () => new AboutWindow(_updater.Current, _updateState, _updater.Ready) { Owner = this }.ShowDialog()));
-        items.Add(("Quitter", () => ((App)Application.Current).Quit()));
         OpenMenu(MenuButton, items);
+    }
+
+    // ---------- Appelé par l'écran Réglages ----------
+
+    public required WindowsStartup Startup { get; init; }
+    public bool QuietStart => _library.Data.QuietStart;
+    public bool CloseQuits => _library.Data.CloseQuits;
+
+    public void SetStartup(bool on, bool quiet)
+    {
+        Startup.Set(on, quiet);
+        _library.Data.QuietStart = quiet;
+        TrySave();
+    }
+
+    public void SetCloseQuits(bool quits)
+    {
+        _library.Data.CloseQuits = quits;
+        TrySave();
+    }
+
+    public List<Game> HiddenGames() => _library.Data.Games.Where(g => g.Hidden && Sources.All.Contains(g.Source)).ToList();
+
+    public void RestoreHidden()
+    {
+        foreach (var g in HiddenGames()) g.SetHidden(false);
+        TrySave();
+        Rebuild();
     }
 
     void OnSort(object sender, RoutedEventArgs e)
@@ -686,7 +707,7 @@ public partial class MainWindow : Window
         return menu;
     }
 
-    void Export()
+    public void Export()
     {
         var dialog = new SaveFileDialog { Title = "Enregistrer une copie", FileName = "Ma bibliothèque PipouGames.json", Filter = "Bibliothèque PipouGames|*.json" };
         if (dialog.ShowDialog(this) != true) return;
@@ -698,7 +719,7 @@ public partial class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Copie impossible : " + e.Message); }
     }
 
-    async void Import()
+    public async Task ImportAsync()
     {
         var dialog = new OpenFileDialog { Title = "Choisir la copie de l’autre PC", Filter = "Bibliothèque PipouGames|*.json" };
         if (dialog.ShowDialog(this) != true) return;
@@ -718,6 +739,7 @@ public partial class MainWindow : Window
     public void Say(string message)
     {
         MessageText.Text = message;
+        if (SettingsPanel.IsOpen) SettingsPanel.Note(message);
         _messageTimer.Stop();
         _messageTimer.Start();
     }
@@ -739,13 +761,21 @@ public partial class MainWindow : Window
 
     public void SaveNow() => TrySave();
 
-    /// <summary>La croix range PipouGames près de l'horloge, sinon il ne pourrait plus compter le temps.</summary>
+    /// <summary>PipouGames est en train de se fermer pour de bon.</summary>
+    public bool Quitting { get; set; }
+
+    /// <summary>La croix range PipouGames près de l'horloge, sauf si l'utilisateur a choisi de le fermer vraiment dans les réglages.</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!Application.Current.Dispatcher.HasShutdownStarted)
+        if (!Quitting && !Application.Current.Dispatcher.HasShutdownStarted)
         {
             e.Cancel = true;
             Hide();
+            if (CloseQuits)
+            {
+                Dispatcher.BeginInvoke(((App)Application.Current).Quit);
+                return;
+            }
             var first = !_library.Data.TrayNoticeShown;
             _library.Data.TrayNoticeShown = true;
             TrySave();

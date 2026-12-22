@@ -31,12 +31,13 @@ public partial class MainWindow
             catch (ArgumentException e) { App.Log(e); }
         _syncTimer.Tick += async (_, _) => await AutoSyncAsync();
         _syncTimer.Start();
-        Loaded += async (_, _) =>
-        {
-            if (_library.IsNew) CloudPanel.Open(this, welcome: true);
-            else if (_openCloud) CloudPanel.Open(this, welcome: false);
-            else await AutoSyncAsync();
-        };
+    }
+
+    async Task OpenCloudAsync()
+    {
+        if (_library.IsNew) CloudPanel.Open(this, welcome: true);
+        else if (_openCloud) CloudPanel.Open(this, welcome: false);
+        else await AutoSyncAsync();
     }
 
     /// <summary>Envoie les changements quand on ne joue pas, et relit les autres PC toutes les dix minutes.</summary>

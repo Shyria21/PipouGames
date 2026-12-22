@@ -1,2 +1,4 @@
-- Sécurité : une bibliothèque reçue d'un autre PC ne peut plus lancer de programme. Pour un jeu ajouté à la main, choisis à nouveau son programme sur ce PC
-- Les copies de ta bibliothèque ne contiennent plus les dossiers de ton PC
+- Nouvel écran « Réglages » dans le menu •••
+- Tu peux lancer PipouGames au démarrage de Windows, discrètement près de l'horloge
+- Quand tu fermes la fenêtre, PipouGames peut rester près de l'horloge ou se fermer complètement
+- Le menu ••• est plus court : la copie, la récupération d'un autre PC et les jeux retirés sont dans « Réglages »

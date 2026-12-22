@@ -81,6 +81,10 @@ public sealed class LibraryFile
     public string Sort { get; set; } = "recent";
     /// <summary>Jeux affichés en tableau plutôt qu'en rangée de jaquettes, au choix sur chaque PC.</summary>
     public bool Table { get; set; }
+    /// <summary>La croix ferme vraiment PipouGames, au lieu de le garder près de l'horloge. Propre à chaque PC.</summary>
+    public bool CloseQuits { get; set; }
+    /// <summary>Lancé par Windows, PipouGames reste près de l'horloge sans ouvrir sa fenêtre. Propre à chaque PC.</summary>
+    public bool QuietStart { get; set; } = true;
     public List<Game> Games { get; set; } = new();
 
     public string? PcId { get; set; }

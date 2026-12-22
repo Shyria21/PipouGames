@@ -95,6 +95,43 @@ Test("Images : même nom avec ou sans ™, ® et accents", () =>
     Equal(false, ImageService.Normalize("The Sims 4") == ImageService.Normalize("The Sims™ 4 Seasons"));
 });
 
+Test("Démarrage avec Windows : activer, refus de Windows, programme déplacé, désactiver", () =>
+{
+    var key = @"Software\PipouGames-tests-" + Guid.NewGuid().ToString("N");
+    var user = Microsoft.Win32.Registry.CurrentUser;
+    string? Command() { using var run = user.OpenSubKey(key + @"\Run"); return run?.GetValue("PipouGames") as string; }
+    try
+    {
+        var startup = new WindowsStartup(@"C:\Mes jeux\PipouGames.exe", key);
+        startup.Repair(true);
+        Equal((false, null), (startup.IsOn, Command())); // rien n'est activé sans le demander
+        startup.Set(true, true);
+        Equal((true, "\"C:\\Mes jeux\\PipouGames.exe\" --discret"), (startup.IsOn, Command()));
+        using (var approved = user.CreateSubKey(key + @"\Explorer\StartupApproved\Run")) approved.SetValue("PipouGames", new byte[] { 3, 0, 0, 0 });
+        Equal(false, startup.IsOn); // désactivé dans le Gestionnaire des tâches
+        new WindowsStartup(@"D:\PipouGames.exe", key).Repair(false);
+        Equal((false, "\"D:\\PipouGames.exe\""), (startup.IsOn, Command())); // réparé, sans annuler ce refus
+        startup.Set(true, false);
+        Equal(true, startup.IsOn);
+        startup.Set(false, false);
+        Equal((false, null), (startup.IsOn, Command()));
+    }
+    finally { user.DeleteSubKeyTree(key, false); }
+});
+
+Test("Réglages : gardés sur ce PC, absents des copies", () =>
+{
+    var folder = Path.Combine(root, "reglages");
+    var lib = new Library(folder);
+    Equal((false, true), (lib.Data.CloseQuits, lib.Data.QuietStart));
+    (lib.Data.CloseQuits, lib.Data.QuietStart) = (true, false);
+    lib.Save();
+    var again = new Library(folder);
+    Equal((true, false), (again.Data.CloseQuits, again.Data.QuietStart));
+    var copy = Library.Parse(lib.ExportText());
+    Equal((false, true), (copy.CloseQuits, copy.QuietStart));
+});
+
 Test("Images : adresse donnée par Steam, puis adresse habituelle", () =>
 {
     var (covers, heroes) = ImageService.ReadSteamImages(7, "{\"response\":{\"store_items\":[{\"assets\":{\"asset_url_format\":\"steam/apps/7/${FILENAME}?t=1\",\"library_capsule\":\"abc/library_capsule.jpg\"}}]}}");

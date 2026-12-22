@@ -206,6 +206,7 @@
       </StackPanel>
     </Grid>
 
+    <ui:SettingsView x:Name="SettingsPanel" Grid.RowSpan="4"/>
     <ui:CloudView x:Name="CloudPanel" Grid.RowSpan="4"/>
   </Grid>
 </Window>

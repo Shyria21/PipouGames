@@ -8,6 +8,20 @@ Pour Windows 10 et 11 (64 bits). Range le fichier dans un dossier à toi, par ex
 
 Tes jeux, tes heures et tes comptes restent sur ton PC et dans ton propre cloud : rien n'est envoyé ici.
 
+## Si Windows affiche un avertissement
+
+Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur ». PipouGames n'est pas signé par un certificat, donc Windows ne connaît pas son éditeur.
+
+1. Vérifie que tu l'as bien téléchargé depuis cette page.
+2. Clique sur « Informations complémentaires », puis sur « Exécuter quand même ».
+
+Si ton antivirus signale un virus, ne force pas l'ouverture.
+
+## Bon à savoir
+
+- Steam et GOG donnent leurs heures de jeu. Pour les autres launchers, PipouGames compte à partir de son installation, tant qu'il reste ouvert près de l'horloge.
+- Pour ajouter tes heures d'avant : sur le jeu, bouton •••, puis « Ajouter mes heures d'avant… ».
+
 ## Publier une nouvelle version
 
 1. Changer `<Version>` dans `app/PipouGames.csproj` et décrire les changements dans `NOUVEAUTES.md`.
