@@ -142,6 +142,51 @@ static class CloudTests
                 catch (InvalidDataException) { }
         });
 
+        test("Sécurité : un fichier piégé ne peut rien lancer", () =>
+        {
+            var cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+            Game Trap(string id, string source, string target) => new()
+            {
+                Id = id, Name = id, Source = source, Installed = true, LaunchTarget = target, LaunchArgs = "/c calc", InstallUri = target, InstallDir = @"C:\Windows", IconPath = cmd,
+                CustomCover = cmd, CustomHero = @"\\pirate\x.jpg", CountedSeconds = 3600,
+                CoverHints = new() { @"\\pirate\x.jpg", "https://pirate.example/x.jpg", "https://steamstatic.com.pirate.example/x.jpg", "https://shared.steamstatic.com/x.jpg" }, HeroHints = null!,
+            };
+            var file = new LibraryFile { PcId = "pirate", Games = new() { Trap("manuel:a", Sources.Manual, cmd), Trap("steam:12", Sources.Steam, "cmd.exe"), Trap("steam:12/../x", Sources.Steam, "cmd.exe"), Trap("epic:b", Sources.Epic, "file:///C:/x.exe") } };
+            var path = Path.Combine(root, "piege.json");
+            File.WriteAllText(path, JsonSerializer.Serialize(file));
+            void Check(Library lib)
+            {
+                foreach (var g in lib.Data.Games)
+                {
+                    Equal((false, null, null, null, null), (g.Installed, g.LaunchTarget, g.LaunchArgs, g.InstallDir, g.IconPath));
+                    Equal((null, null, "https://shared.steamstatic.com/x.jpg", 0), (g.CustomCover, g.CustomHero, string.Join(",", g.CoverHints), g.HeroHints.Count));
+                    Equal(g.Id == "steam:12" ? "steam://install/12" : null, g.InstallUri);
+                }
+                Equal((4, 240), (lib.Data.Games.Count, lib.Data.Games.Sum(g => g.TotalMinutes)));
+            }
+            var byFile = Pc(root, "s1");
+            byFile.Import(path);
+            Check(byFile);
+            var cloud = new MemoryCloud();
+            cloud.Files["bibliotheque-pirate.json"] = File.ReadAllText(path);
+            var byCloud = Pc(root, "s2");
+            Sync(byCloud, cloud);
+            Check(byCloud);
+        });
+
+        test("Sécurité : la copie ne contient aucun chemin, et ne change rien aux jeux déjà connus ici", () =>
+        {
+            var a = Pc(root, "s3");
+            var g = Add(a, "x", 2, Sources.Manual);
+            (g.InstallDir, g.IconPath, g.CustomCover, g.LaunchArgs) = (@"C:\Users\moi\Jeu", @"C:\Users\moi\Jeu\x.exe", @"C:\Users\moi\i.jpg", "-secret");
+            var text = a.ExportText();
+            Equal((false, false, false), (text.Contains(@"C:\\"), text.Contains("moi"), text.Contains("-secret")));
+            var path = Path.Combine(root, "copie-sure.json");
+            a.Export(path);
+            a.Import(path);
+            Equal((@"C:\jeux\x.exe", "-secret", 120), (Get(a, "x").LaunchTarget, Get(a, "x").LaunchArgs, Get(a, "x").TotalMinutes));
+        });
+
         test("Cloud : dossier Dropbox lu dans info.json", () =>
         {
             Equal(@"D:\Dropbox", CloudServices.DropboxFromInfo("{\"personal\":{\"path\":\"D:\\\\Dropbox\"}}"));

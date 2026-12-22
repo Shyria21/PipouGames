@@ -66,13 +66,13 @@ public sealed class Library
 
     public void Export(string path) => File.WriteAllText(path, ExportText());
 
-    /// <summary>Copie à partager avec un autre PC, sans la connexion au cloud.</summary>
+    /// <summary>Copie à partager avec un autre PC, sans la connexion au cloud ni les dossiers de ce PC.</summary>
     public string ExportText() => Copy(DateTime.UtcNow);
 
     /// <summary>Contenu sans date, pour savoir si quelque chose a changé.</summary>
     public string Content() => Copy(null);
 
-    string Copy(DateTime? savedAt) => JsonSerializer.Serialize(new LibraryFile { Games = Data.Games, PcId = Data.PcId, PcName = Data.PcName, Peers = Data.Peers, SavedAt = savedAt }, Json);
+    string Copy(DateTime? savedAt) => JsonSerializer.Serialize(new LibraryFile { Games = Data.Games.Select(LibraryMerge.Portable).ToList(), PcId = Data.PcId, PcName = Data.PcName, Peers = Data.Peers, SavedAt = savedAt }, Json);
 
     /// <summary>Applique le résultat d'une recherche de jeux. Rien n'est jamais supprimé : un jeu absent devient « Non installé ».</summary>
     public void Merge(ScanResult scan)

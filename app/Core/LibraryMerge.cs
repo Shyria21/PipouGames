@@ -45,21 +45,41 @@ public static class LibraryMerge
 
     static bool Newer(DateTime? a, DateTime? b) => a is not null && (b is null || a > b);
 
-    /// <summary>Jeu venu d'un autre PC : « Non installé » ici, et sans les chemins de l'autre PC.</summary>
-    static Game Adopt(Game o, bool samePc) => new()
+    /// <summary>
+    /// Ce qu'un jeu peut emporter d'un PC à l'autre. Un fichier reçu peut être piégé : jamais de programme, d'argument ni de chemin.
+    /// Le jeu reste « Non installé » jusqu'à ce que PipouGames le trouve lui-même sur ce PC, ou que l'utilisateur choisisse son programme.
+    /// Sert aussi aux copies envoyées, pour ne pas y laisser les dossiers de ce PC.
+    /// </summary>
+    public static Game Portable(Game o) => new()
     {
-        Id = o.Id, Name = o.Name, Source = o.Source,
-        Installed = o.Source == Sources.Manual && File.Exists(o.LaunchTarget),
-        InstallDir = o.Source == Sources.Manual ? o.InstallDir : null,
-        LaunchTarget = o.Source != Sources.Manual && o.LaunchTarget is not null && Path.IsPathFullyQualified(o.LaunchTarget) ? null : o.LaunchTarget,
-        LaunchArgs = o.LaunchArgs, InstallUri = o.InstallUri, IconPath = o.IconPath,
-        LauncherMinutes = o.LauncherMinutes, CountedSeconds = samePc ? o.CountedSeconds : 0,
+        Id = o.Id, Name = o.Name, Source = o.Source, InstallUri = SafeInstallUri(o),
+        LauncherMinutes = o.LauncherMinutes, CountedSeconds = o.CountedSeconds,
         ManualMinutes = o.ManualMinutes, ManualAt = o.ManualAt, LastPlayed = o.LastPlayed,
         Done = o.Done, DoneAt = o.DoneAt, Hidden = o.Hidden, HiddenAt = o.HiddenAt,
-        CustomCover = File.Exists(o.CustomCover) ? o.CustomCover : null,
-        CustomHero = File.Exists(o.CustomHero) ? o.CustomHero : null,
-        CoverHints = o.CoverHints ?? new(), HeroHints = o.HeroHints ?? new(), SearchNames = o.SearchNames ?? new(),
+        CoverHints = SafeImages(o.CoverHints), HeroHints = SafeImages(o.HeroHints), SearchNames = o.SearchNames ?? new(),
     };
+
+    static Game Adopt(Game o, bool samePc)
+    {
+        var game = Portable(o);
+        if (!samePc) game.CountedSeconds = 0;
+        return game;
+    }
+
+    /// <summary>Adresse d'installation refaite d'après le numéro du jeu, jamais recopiée.</summary>
+    static string? SafeInstallUri(Game o)
+    {
+        var number = o.Id[(o.Id.IndexOf(':') + 1)..];
+        if (number.Length is 0 or > 20 || !number.All(char.IsAsciiDigit)) return null;
+        if (o.Source == Sources.Steam && o.Id == "steam:" + number) return "steam://install/" + number;
+        if (o.Source == Sources.Gog && o.Id == "gog:" + number) return "goggalaxy://openGameView/" + number;
+        return null;
+    }
+
+    static readonly string[] ImageSites = { ".steamstatic.com", ".gog.com", ".gog-statics.com" };
+
+    static List<string> SafeImages(List<string>? hints) => (hints ?? new())
+        .Where(h => Uri.TryCreate(h, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && ImageSites.Any(s => uri.Host.EndsWith(s, StringComparison.OrdinalIgnoreCase))).ToList();
 
     public static void AddPeer(LibraryFile mine, string pcId, string? pcName, IEnumerable<(string Id, double Seconds)> counts)
     {

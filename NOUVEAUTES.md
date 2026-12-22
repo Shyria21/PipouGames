@@ -1,1 +1,2 @@
-- Sauvegarde : en plus de OneDrive, tu peux choisir Google Drive, Dropbox (avec leur application pour PC) ou un dossier de ton choix, comme une clé USB
+- Sécurité : une bibliothèque reçue d'un autre PC ne peut plus lancer de programme. Pour un jeu ajouté à la main, choisis à nouveau son programme sur ce PC
+- Les copies de ta bibliothèque ne contiennent plus les dossiers de ton PC

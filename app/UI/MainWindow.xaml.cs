@@ -444,6 +444,7 @@ public partial class MainWindow : Window
                 Sources.Ea => "origin2://",
                 Sources.Xbox => "msxbox://",
                 Sources.BattleNet when g.LaunchTarget is null => "battlenet://",
+                Sources.Epic when g.LaunchTarget is null => "com.epicgames.launcher://",
                 _ => g.LaunchTarget,
             };
             if (launcher is not null) Open(launcher, null, g.Source);
