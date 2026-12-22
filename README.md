@@ -29,4 +29,4 @@ Si ton antivirus signale un virus, ne force pas l'ouverture.
 1. Changer `<Version>` dans `app/PipouGames.csproj` et décrire les changements dans `NOUVEAUTES.md`.
 2. Envoyer avec GitHub Desktop : GitHub teste, fabrique et publie le programme.
 
-Polices : Figtree et Unbounded, sous licence SIL Open Font License 1.1.
+Polices : Figtree, Unbounded et Fredoka, sous licence SIL Open Font License 1.1.

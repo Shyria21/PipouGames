@@ -20,6 +20,7 @@ public partial class SettingsView : UserControl
         _host = host;
         Note("");
         _filling = true;
+        DesignText.Text = Design.Current.Name;
         QuietSwitch.IsChecked = host.QuietStart;
         (StayChoice.IsChecked, QuitChoice.IsChecked) = (!host.CloseQuits, host.CloseQuits);
         Visibility = Visibility.Visible;
@@ -69,6 +70,12 @@ public partial class SettingsView : UserControl
     }
 
     void OnInstall(object sender, RoutedEventArgs e) => ((App)Application.Current).OfferInstall(_host);
+    void OnDesign(object sender, RoutedEventArgs e)
+    {
+        Visibility = Visibility.Collapsed;
+        _host.ChooseDesign();
+    }
+
     void OnExport(object sender, RoutedEventArgs e) => _host.Export();
 
     async void OnImport(object sender, RoutedEventArgs e)

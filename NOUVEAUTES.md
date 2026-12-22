@@ -1,3 +1,3 @@
-- PipouGames s'installe maintenant dans Program Files, avec un raccourci sur le bureau et dans le menu Démarrer
-- Tu peux le désinstaller depuis les applications de Windows. Ta bibliothèque et tes heures sont gardées
-- Pour chaque mise à jour, Windows te demande ton autorisation si PipouGames est installé
+- Quatre nouveaux designs : Jour, Salon, Verre et Guimauve, en plus de Nuit
+- Pour changer : menu, Réglages, « Changer de design »
+- Le design s’applique tout de suite, et chaque PC garde le sien

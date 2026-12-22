@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         ShowView();
-        SourceInitialized += (_, _) => UseDarkTitleBar();
+        SourceInitialized += (_, _) => DarkTitle(this);
         _updateTimer.Tick += async (_, _) => await CheckUpdateAsync();
         _updateTimer.Start();
         Activated += async (_, _) => { if (DateTime.Now - _lastScan > TimeSpan.FromMinutes(1)) await ScanAsync(); };
@@ -151,6 +151,12 @@ public partial class MainWindow : Window
         [Sources.Ea] = Solid(0xE24D8B), [Sources.BattleNet] = Solid(0x0AAC23), [Sources.Xbox] = Solid(0x9887EF), [Sources.Manual] = Solid(0x8A8A8A),
     };
 
+    static readonly Dictionary<string, Brush> Pastels = new()
+    {
+        [Sources.Steam] = Solid(0xB9DCFF), [Sources.Epic] = Solid(0xFFC9A8), [Sources.Gog] = Solid(0xB5EAD7), [Sources.Ubisoft] = Solid(0xFFE08A),
+        [Sources.Ea] = Solid(0xFFB8D2), [Sources.BattleNet] = Solid(0xCDEBA8), [Sources.Xbox] = Solid(0xD3C6FF), [Sources.Manual] = Solid(0xE9D3DE),
+    };
+
     static Brush Solid(int rgb)
     {
         var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
@@ -175,11 +181,18 @@ public partial class MainWindow : Window
 
             var label = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
             label.Inlines.Add(new System.Windows.Documents.Run(source + "  ") { FontWeight = FontWeights.SemiBold });
-            label.Inlines.Add(new System.Windows.Documents.Run(time) { Foreground = (Brush)FindResource("Soft") });
+            var run = new System.Windows.Documents.Run(time);
+            run.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Soft");
+            label.Inlines.Add(run);
             var key = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 4) };
             key.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(3), Background = SourceColors[source], Margin = new Thickness(0, 1, 7, 0) });
             key.Children.Add(label);
-            HoursLegend.Children.Add(key);
+            if (Candy)
+            {
+                key.Margin = new Thickness(0);
+                HoursLegend.Children.Add(new Border { Background = Pastels[source], CornerRadius = new CornerRadius(15), Padding = new Thickness(13, 5, 14, 5), Margin = new Thickness(0, 2, 8, 2), Child = key });
+            }
+            else HoursLegend.Children.Add(key);
 
             var part = new Border
             {
@@ -194,7 +207,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Fenêtre étroite et beaucoup de launchers : les noms restent au passage de la souris sur la barre, pour laisser la place au jeu.</summary>
-    void FitLegend() => HoursLegend.Visibility = Header.ActualWidth < 1240 && HoursLegend.Children.Count > 2 ? Visibility.Collapsed : Visibility.Visible;
+    void FitLegend() => 
+        (HoursLegend.Visibility, HoursBar.Visibility) = Narrow && HoursLegend.Children.Count > 2 ? (Visibility.Collapsed, Visibility.Visible)
+            : (Visibility.Visible, Candy ? Visibility.Collapsed : Visibility.Visible); // Guimauve : les étiquettes suffisent
 
     GameView ViewOf(Game g)
     {
@@ -245,7 +260,7 @@ public partial class MainWindow : Window
 
     void OnWindowKey(object sender, KeyEventArgs e)
     {
-        if (CloudPanel.IsOpen || SettingsPanel.IsOpen) return;
+        if (CloudPanel.IsOpen || SettingsPanel.IsOpen || DesignPanel.IsOpen) return;
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) ShowSearch(true);
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused)
         {
@@ -254,35 +269,6 @@ public partial class MainWindow : Window
         }
         else return;
         e.Handled = true;
-    }
-
-    /// <summary>Fenêtre étroite : les filtres passent sur leur propre ligne, sous le nom et la recherche.</summary>
-    void OnHeaderSize(object sender, SizeChangedEventArgs e)
-    {
-        var narrow = e.NewSize.Width < 1240;
-        ShowUpdateLabel();
-        FitLegend();
-        if (narrow == (Header.Children[0] == FilterPanel)) return;
-        Header.Children.Remove(FilterPanel);
-        DockPanel.SetDock(FilterPanel, narrow ? Dock.Bottom : Dock.Left);
-        FilterPanel.Margin = new Thickness(narrow ? -14 : 0, narrow ? 8 : 0, 0, 0);
-        Header.Children.Insert(narrow ? 0 : Header.Children.Count, FilterPanel);
-    }
-
-    /// <summary>Image peu haute : la carte se resserre et le titre tient sur une ligne.</summary>
-    void OnHeroSize(object sender, SizeChangedEventArgs e)
-    {
-        var small = e.NewSize.Height < 320;
-        var tiny = e.NewSize.Height < 180;
-        SubtitleText.Visibility = tiny ? Visibility.Collapsed : Visibility.Visible;
-        InfoPanel.Padding = tiny ? new Thickness(24, 8, 24, 10) : small ? new Thickness(24, 16, 24, 18) : new Thickness(32, 28, 32, 32);
-        InfoPanel.Margin = tiny ? new Thickness(40, 0, 40, 4) : small ? new Thickness(40, 0, 40, 14) : new Thickness(40, 0, 40, 36);
-        InfoButtons.Margin = new Thickness(0, tiny ? 8 : small ? 14 : 24, 0, 0);
-        TitleText.FontSize = small ? 26 : 34;
-        TitleText.LineHeight = small ? 32 : 38;
-        TitleText.MaxHeight = small ? 32 : 114;
-        TitleText.TextWrapping = small ? TextWrapping.NoWrap : TextWrapping.Wrap;
-        SubtitleText.Margin = new Thickness(0, small ? 4 : 8, 0, 0);
     }
 
     void OnReset(object sender, RoutedEventArgs e)
@@ -308,9 +294,7 @@ public partial class MainWindow : Window
         Rail.Visibility = table ? Visibility.Collapsed : Visibility.Visible;
         TablePanel.Visibility = table ? Visibility.Visible : Visibility.Collapsed;
         if (table) PreviousButton.Visibility = NextButton.Visibility = Visibility.Collapsed;
-        HeroRow.Height = new GridLength(table ? 37 : 1, GridUnitType.Star);
-        HeroRow.MinHeight = table ? 190 : 0;
-        GamesRow.Height = table ? new GridLength(63, GridUnitType.Star) : GridLength.Auto;
+        Arrange();
         (table ? Rail : TableList).ItemsSource = null;
         GameList.ItemsSource = _shown;
         GameList.SelectedItem = _current;
@@ -334,18 +318,20 @@ public partial class MainWindow : Window
     {
         var changed = view != _current;
         _current = view;
+        HeroCover.DataContext = view;
+        ShowLivingCards();
         InfoPanel.Visibility = view is null ? Visibility.Hidden : Visibility.Visible;
         if (view is null)
         {
             HeroBrush.ImageSource = null;
             HeroIcon.Source = null;
-            HeroColor.Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C));
+            PaintHero(null);
             return;
         }
         UpdateInfo();
         if (!changed) return;
         HeroBrush.ImageSource = null;
-        HeroColor.Background = view.Background;
+        PaintHero(view);
         HeroIcon.Source = view.Icon;
         await LoadHeroAsync(view);
     }
@@ -360,6 +346,9 @@ public partial class MainWindow : Window
             // Les images presque carrées ont leur sujet en haut : on garde le haut plutôt que le milieu
             HeroBrush.AlignmentY = hero is not null && hero.Width / hero.Height < 2.2 ? AlignmentY.Top : AlignmentY.Center;
             HeroBrush.ImageSource = hero;
+            if (!Glass) return;
+            var backdrop = await Task.Run(() => Blurred(_images.Find(view.Game, ImageKind.Hero) ?? _images.Find(view.Game, ImageKind.Cover)));
+            if (view == _current) BackdropImage.Source = backdrop;
         }
         catch (Exception e) { App.Log(e); }
     }
@@ -374,7 +363,7 @@ public partial class MainWindow : Window
         DoneBox.IsChecked = g.Done;
         PlayButton.IsEnabled = !_current.Running;
         PlayButton.Content = _current.Running ? "En cours"
-            : g.Installed ? "Jouer"
+            : g.Installed ? Candy ? "On joue !" : "Jouer"
             : g.Source == Sources.Manual ? "Retrouver le jeu"
             : g.InstallUri is not null ? "Installer" : "Ouvrir " + g.Source;
     }
@@ -400,7 +389,7 @@ public partial class MainWindow : Window
     /// <summary>Avance d'un écran, en nombre entier de jaquettes.</summary>
     void MoveRail(int direction)
     {
-        const double cover = 166;
+        var cover = CoverStep;
         if (FindScroll(Rail) is not { } scroll) return;
         var step = Math.Max(1, Math.Floor(scroll.ViewportWidth / cover) - 1) * cover;
         scroll.ScrollToHorizontalOffset(Math.Round(scroll.HorizontalOffset / cover) * cover + direction * step);
@@ -598,7 +587,7 @@ public partial class MainWindow : Window
     void ShowUpdateLabel()
     {
         if (_updater.Ready is null) return;
-        UpdateButton.Content = Header.ActualWidth < 1240 ? "Mettre à jour" : $"Mettre à jour vers {_updater.Ready}";
+        UpdateButton.Content = Narrow ? "Mettre à jour" : $"Mettre à jour vers {_updater.Ready}";
         UpdateButton.ToolTip = $"Version {_updater.Ready}";
     }
 
@@ -669,6 +658,8 @@ public partial class MainWindow : Window
         _library.Data.QuietStart = quiet;
         TrySave();
     }
+
+    public void ChooseDesign() => DesignPanel.Open(this);
 
     public void SetCloseQuits(bool quits)
     {
@@ -789,11 +780,9 @@ public partial class MainWindow : Window
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
-    void UseDarkTitleBar() => DarkTitle(this);
-
     public static void DarkTitle(Window window)
     {
-        var on = 1;
+        var on = Design.Current.Dark ? 1 : 0;
         _ = DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref on, sizeof(int));
     }
 }

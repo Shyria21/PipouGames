@@ -1,0 +1,54 @@
+<UserControl x:Class="PipouGames.UI.DesignView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource Ink}" FontFamily="{DynamicResource TextFont}" FontSize="17" Visibility="Collapsed"
+             KeyboardNavigation.TabNavigation="Cycle" KeyDown="OnKey">
+  <UserControl.Resources>
+    <Style x:Key="Preview" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <StackPanel Margin="5,0,5,18" Background="Transparent">
+              <Border x:Name="Ring" BorderThickness="4" BorderBrush="Transparent" CornerRadius="18" Padding="4">
+                <Viewbox Stretch="Uniform">
+                  <Border Width="480" Height="300" CornerRadius="18" RenderOptions.BitmapScalingMode="HighQuality">
+                    <Border.Background><ImageBrush ImageSource="{Binding Preview}" Stretch="UniformToFill"/></Border.Background>
+                  </Border>
+                </Viewbox>
+              </Border>
+              <DockPanel Margin="8,6,8,0">
+                <TextBlock x:Name="Used" DockPanel.Dock="Right" Text="Utilisé" Foreground="{DynamicResource Soft}" FontSize="15" VerticalAlignment="Center" Visibility="Hidden"/>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="18"/>
+              </DockPanel>
+              <TextBlock Text="{Binding About}" Foreground="{DynamicResource Soft}" FontSize="15" TextWrapping="Wrap" Margin="8,2,8,0"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="Used" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <Grid Background="#C2000000">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="22" Padding="34,28,34,12" MaxWidth="1080" Margin="30" VerticalAlignment="Center">
+        <StackPanel>
+          <DockPanel Margin="8,0">
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Fermer" Click="OnClose"/>
+            <TextBlock Text="Changer de design" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock Text="Clique sur un design : il s’applique tout de suite. Tes jeux et tes heures ne bougent pas." Foreground="{DynamicResource Soft}" TextWrapping="Wrap" Margin="8,8,8,16"/>
+          <UniformGrid x:Name="Choices" Columns="3"/>
+        </StackPanel>
+      </Border>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

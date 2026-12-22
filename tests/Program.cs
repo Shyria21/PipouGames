@@ -124,12 +124,12 @@ Test("Réglages : gardés sur ce PC, absents des copies", () =>
     var folder = Path.Combine(root, "reglages");
     var lib = new Library(folder);
     Equal((false, true), (lib.Data.CloseQuits, lib.Data.QuietStart));
-    (lib.Data.CloseQuits, lib.Data.QuietStart) = (true, false);
+    (lib.Data.CloseQuits, lib.Data.QuietStart, lib.Data.Design) = (true, false, "salon");
     lib.Save();
     var again = new Library(folder);
-    Equal((true, false), (again.Data.CloseQuits, again.Data.QuietStart));
+    Equal((true, false, "salon"), (again.Data.CloseQuits, again.Data.QuietStart, again.Data.Design));
     var copy = Library.Parse(lib.ExportText());
-    Equal((false, true), (copy.CloseQuits, copy.QuietStart));
+    Equal((false, true, null), (copy.CloseQuits, copy.QuietStart, copy.Design));
 });
 
 Test("Images : adresse donnée par Steam, puis adresse habituelle", () =>

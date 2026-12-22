@@ -22,6 +22,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Design.Apply(null);
 
         // --donnees <dossier> : utiliser une autre bibliothèque (pour les essais)
         var i = Array.IndexOf(e.Args, "--donnees");
@@ -53,7 +54,7 @@ public partial class App : Application
         }
         // Le fichier téléchargé est rouvert alors que PipouGames est déjà installé : on ouvre celui qui est installé
         var installedHere = _installation.Contains(Environment.ProcessPath!);
-        if (_canInstall && !installedHere && _installation.Installed is { } present && present >= Current)
+        if (_canInstall && !installedHere && _installation.Installed is { } present && present >= ThisVersion)
         {
             StartInstalled(e.Args);
             Shutdown();
@@ -88,6 +89,8 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        Design.Apply(library.Data.Design);
 
         // --maj-test <adresse> : faux GitHub sur ce PC (pour les essais)
         var t = Array.IndexOf(e.Args, "--maj-test");
@@ -127,7 +130,7 @@ public partial class App : Application
 
     // ---------- Installation ----------
 
-    static Version Current
+    static Version ThisVersion
     {
         get
         {
@@ -181,7 +184,7 @@ public partial class App : Application
     {
         try
         {
-            if (mode == Installation.AdminInstall) _installation.Install(Environment.ProcessPath!, Current);
+            if (mode == Installation.AdminInstall) _installation.Install(Environment.ProcessPath!, ThisVersion);
             else if (mode == Installation.AdminRemove) _installation.Uninstall();
             else
             {

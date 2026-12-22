@@ -23,8 +23,8 @@ public partial class CloudView : UserControl
     {
         _host = host;
         _welcome = welcome;
-        Shade.Background = welcome ? Brushes.Black : new SolidColorBrush(Color.FromArgb(0xC2, 0, 0, 0));
-        Card.Background = welcome ? null : new SolidColorBrush(Color.FromRgb(0x0D, 0x0D, 0x0D));
+        Shade.Background = welcome ? (Brush)FindResource("Paper") : new SolidColorBrush(Color.FromArgb(0xC2, 0, 0, 0));
+        Card.Background = welcome ? null : (Brush)FindResource("Card");
         Card.BorderBrush = (Brush)FindResource("Line");
         Card.BorderThickness = new Thickness(welcome ? 0 : 1);
         Card.CornerRadius = new CornerRadius(22);
@@ -126,7 +126,7 @@ public partial class CloudView : UserControl
 
     void AddSection(string text) => ChoicePanel.Children.Add(new TextBlock
     {
-        Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x9A, 0x9A, 0x9A)),
+        Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Dim"),
         Margin = new Thickness(0, ChoicePanel.Children.Count == 0 ? 0 : 8, 0, 10),
     });
 

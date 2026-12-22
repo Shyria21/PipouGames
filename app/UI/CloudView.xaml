@@ -1,22 +1,22 @@
 <UserControl x:Class="PipouGames.UI.CloudView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Foreground="White" FontFamily="{StaticResource TextFont}" FontSize="17" Visibility="Collapsed"
+             Foreground="{DynamicResource Ink}" FontFamily="{DynamicResource TextFont}" FontSize="17" Visibility="Collapsed"
              KeyboardNavigation.TabNavigation="Cycle" KeyDown="OnKey" SizeChanged="OnSize">
   <UserControl.Resources>
     <Style x:Key="Choice" TargetType="Button">
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Margin" Value="0,0,0,12"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Box" Background="{StaticResource Fill}" BorderBrush="White" CornerRadius="18" Height="76" Padding="20,0,24,0">
+            <Border x:Name="Box" Background="{DynamicResource Fill}" BorderBrush="{DynamicResource Ink}" CornerRadius="18" Height="76" Padding="20,0,24,0">
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource FillHover}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource FillHover}"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderThickness" Value="3"/><Setter TargetName="Box" Property="Padding" Value="17,0,21,0"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.75"/></Trigger>
             </ControlTemplate.Triggers>
@@ -25,14 +25,14 @@
       </Setter>
     </Style>
     <Style x:Key="Fact" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="{StaticResource TitleFont}"/>
+      <Setter Property="FontFamily" Value="{DynamicResource TitleFont}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="FontSize" Value="32"/>
     </Style>
   </UserControl.Resources>
 
   <Grid x:Name="Shade">
-    <TextBlock x:Name="Brand" Text="PipouGames" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold" FontSize="18" Margin="80,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+    <TextBlock x:Name="Brand" Text="PipouGames" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="18" Margin="80,40,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
     <Grid x:Name="WallBox" Margin="690,0,0,0" ClipToBounds="True">
       <ItemsControl x:Name="Wall" VerticalAlignment="Center" Margin="0,-400">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -55,14 +55,14 @@
             <Image x:Name="WhoIcon" Width="44" Height="44" Margin="0,0,16,0"/>
             <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="WhoName" FontWeight="SemiBold" FontSize="19"/>
-              <TextBlock x:Name="WhoAccount" Foreground="{StaticResource Soft}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="WhoAccount" Foreground="{DynamicResource Soft}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </DockPanel>
           <DockPanel>
             <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Fermer" VerticalAlignment="Center" Click="OnClose"/>
-            <TextBlock x:Name="Title" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Title" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </DockPanel>
-          <TextBlock x:Name="Intro" Foreground="{StaticResource Soft}" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0"/>
+          <TextBlock x:Name="Intro" Foreground="{DynamicResource Soft}" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0"/>
 
           <StackPanel x:Name="ChoicePanel" Margin="0,26,0,0"/>
 
@@ -73,18 +73,18 @@
           </StackPanel>
 
           <StackPanel x:Name="ConnectedPanel" Margin="0,24,0,0">
-            <Border Background="#1A1A1A" CornerRadius="18" Padding="22,18">
+            <Border Background="{DynamicResource Subtle}" CornerRadius="18" Padding="22,18">
               <DockPanel>
                 <Button x:Name="ChangeButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Content="Changer d’endroit" VerticalAlignment="Center" Click="OnChange"/>
                 <Image x:Name="ServiceIcon" Width="40" Height="40" Margin="0,0,18,0"/>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock x:Name="ServiceName" FontWeight="SemiBold" FontSize="19"/>
-                  <TextBlock x:Name="ServiceAccount" Foreground="{StaticResource Soft}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="ServiceAccount" Foreground="{DynamicResource Soft}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
               </DockPanel>
             </Border>
-            <Border x:Name="NotePanel" Background="#2A2215" CornerRadius="14" Padding="16,12" Margin="0,12,0,0">
-              <TextBlock x:Name="NoteText" Foreground="#F3D39A" FontSize="15" TextWrapping="Wrap" LineHeight="21"/>
+            <Border x:Name="NotePanel" Background="{DynamicResource WarnFill}" CornerRadius="14" Padding="16,12" Margin="0,12,0,0">
+              <TextBlock x:Name="NoteText" Foreground="{DynamicResource Warn}" FontSize="15" TextWrapping="Wrap" LineHeight="21"/>
             </Border>
             <Border x:Name="FolderRow" Style="{StaticResource Row}" Margin="0,6,0,0">
               <DockPanel>
@@ -115,8 +115,8 @@
             </Border>
           </StackPanel>
 
-          <TextBlock x:Name="Detail" Foreground="{StaticResource Soft}" TextWrapping="Wrap" LineHeight="24" Margin="0,26,0,0"/>
-          <TextBlock x:Name="ErrorText" Foreground="#FFB4A8" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0" AutomationProperties.LiveSetting="Assertive"/>
+          <TextBlock x:Name="Detail" Foreground="{DynamicResource Soft}" TextWrapping="Wrap" LineHeight="24" Margin="0,26,0,0"/>
+          <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Error}" TextWrapping="Wrap" LineHeight="24" Margin="0,16,0,0" AutomationProperties.LiveSetting="Assertive"/>
           <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="0,30,0,0">
             <Button x:Name="Primary" Style="{StaticResource PrimaryButton}" MinHeight="52" Padding="24,0" Margin="0,0,12,0" Click="OnPrimary"/>
             <Button x:Name="Secondary" Style="{StaticResource SoftButton}" MinHeight="52" Padding="24,0" Click="OnSecondary"/>
