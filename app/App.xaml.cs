@@ -32,9 +32,9 @@ public partial class App : Application
 
         // --installation-test <dossier> : installer dans un dossier ordinaire (pour les essais)
         var trial = ValueOf(e.Args, "--installation-test");
-        _installation = new Installation(trial);
+        _installation = new Installation(trial) { Logo = ReadLogo() };
         _canInstall = i < 0 || trial is not null;
-        if (e.Args.FirstOrDefault(a => a is Installation.AdminInstall or Installation.AdminUpdate or Installation.AdminRemove) is { } mode)
+        if (e.Args.FirstOrDefault(a => a is Installation.AdminInstall or Installation.AdminUpdate or Installation.AdminRemove or Installation.AdminLinks) is { } mode)
         {
             Shutdown(RunAsAdmin(mode, e.Args));
             return;
@@ -118,6 +118,7 @@ public partial class App : Application
         if (o >= 0) _window.UseForTests(e.Args.Contains("--ouvrir-sauvegarde"));
         _window.HiddenToTray += OnHiddenToTray;
         CreateTray();
+        if (_canInstall && installedHere) RefreshLinks(e.Args.Contains(AfterUpdate));
         if (!e.Args.Contains(WindowsStartup.Quiet) || library.IsNew) _window.Show();
         _window.Begin();
 
@@ -137,6 +138,26 @@ public partial class App : Application
             var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!;
             return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
         }
+    }
+
+    static byte[] ReadLogo()
+    {
+        using var stream = GetResourceStream(new Uri("pack://application:,,,/Assets/pipou.ico")).Stream;
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    /// <summary>Remet le bon logo sur les raccourcis, sans ralentir l'ouverture.</summary>
+    void RefreshLinks(bool updated)
+    {
+        var worker = new Thread(() =>
+        {
+            try { if (_installation.RefreshOwnLinks(_folder) || updated) Installation.RedrawIcons(); }
+            catch (Exception error) { Log(error); } // un logo pas à jour ne doit jamais gêner le reste
+        }) { IsBackground = true };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
     }
 
     /// <summary>Vrai si PipouGames tourne depuis un autre dossier que celui de l'installation.</summary>
@@ -186,6 +207,7 @@ public partial class App : Application
         {
             if (mode == Installation.AdminInstall) _installation.Install(Environment.ProcessPath!, ThisVersion);
             else if (mode == Installation.AdminRemove) _installation.Uninstall();
+            else if (mode == Installation.AdminLinks) _installation.RefreshSharedLinks();
             else
             {
                 // Le fichier vient d'un dossier modifiable par n'importe quel programme : il est recopié dans Program Files,
@@ -197,6 +219,16 @@ public partial class App : Application
                 updater.Install();
                 _installation.Register(updater.Ready!);
                 Installation.DeleteSoon(updater.Old);
+                try
+                {
+                    // Le nouveau programme, déjà vérifié, met son propre logo sur les raccourcis communs
+                    var start = new System.Diagnostics.ProcessStartInfo(_installation.Program) { UseShellExecute = false };
+                    if (ValueOf(args, "--installation-test") is { } trial) { start.ArgumentList.Add("--installation-test"); start.ArgumentList.Add(trial); }
+                    start.ArgumentList.Add(Installation.AdminLinks);
+                    using var links = System.Diagnostics.Process.Start(start);
+                    links?.WaitForExit(20000);
+                }
+                catch (Exception error) { Log(error); }
             }
             return 0;
         }

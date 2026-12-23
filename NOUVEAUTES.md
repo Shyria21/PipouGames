@@ -1,1 +1,1 @@
-- Nouveau logo : sur le bureau, dans la barre des tâches et dans le logiciel
+- Le nouveau logo remplace vraiment l’ancien sur le raccourci du bureau

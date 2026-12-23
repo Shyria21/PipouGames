@@ -11,11 +11,18 @@ namespace PipouGames.Core;
 public sealed class Installation
 {
     // Modes de lancement internes
-    public const string AdminInstall = "--admin-installer", AdminUpdate = "--admin-maj", AdminRemove = "--admin-desinstaller", Remove = "--desinstaller";
+    public const string AdminInstall = "--admin-installer", AdminUpdate = "--admin-maj", AdminRemove = "--admin-desinstaller", AdminLinks = "--admin-raccourcis", Remove = "--desinstaller";
     const string Name = "PipouGames";
 
     readonly RegistryKey _root;
     readonly string _listKey, _desktopLink, _menuLink;
+    readonly string[] _ownPlaces;
+
+    /// <summary>
+    /// Contenu du logo (.ico). Windows garde en mémoire l'icône d'un programme, même après une mise à jour :
+    /// les raccourcis utilisent donc un fichier dont le nom change avec le logo.
+    /// </summary>
+    public byte[]? Logo { get; init; }
 
     public string Program { get; }
     /// <summary>Essai dans un dossier ordinaire : aucun droit d'administrateur demandé.</summary>
@@ -31,6 +38,13 @@ public sealed class Installation
         Program = Path.Combine(At(Environment.SpecialFolder.ProgramFiles, "Program Files"), Name, Name + ".exe");
         _desktopLink = Path.Combine(At(Environment.SpecialFolder.CommonDesktopDirectory, "Bureau"), Name + ".lnk");
         _menuLink = Path.Combine(At(Environment.SpecialFolder.CommonPrograms, "Menu"), Name + ".lnk");
+        // Raccourcis que l'utilisateur a pu faire lui-même : son bureau, son menu Démarrer, sa barre des tâches
+        _ownPlaces = new[]
+        {
+            At(Environment.SpecialFolder.DesktopDirectory, "Bureau perso"),
+            At(Environment.SpecialFolder.Programs, "Menu perso"),
+            Path.Combine(At(Environment.SpecialFolder.ApplicationData, "Donnees"), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"),
+        };
         _root = test is null ? Registry.LocalMachine : Registry.CurrentUser;
         _listKey = test is null ? @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PipouGames" : @"Software\PipouGames-essai\Uninstall";
     }
@@ -67,6 +81,7 @@ public sealed class Installation
         Link(_desktopLink);
         Link(_menuLink);
         Register(version);
+        RefreshSharedLinks();
     }
 
     /// <summary>Copie le contenu seul : la marque « venu d'Internet » ne suit pas, sinon Windows avertirait à chaque ouverture.</summary>
@@ -95,13 +110,74 @@ public sealed class Installation
     void Link(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Raccourcis impossibles sur ce PC"))!;
-        var link = shell.CreateShortcut(path);
+        var link = OpenLink(path);
         link.TargetPath = Program;
         link.WorkingDirectory = Folder;
         link.Description = "Tous tes jeux dans une seule bibliothèque";
         link.Save();
     }
+
+    // ---------- Logo des raccourcis ----------
+
+    string LogoName => "logo-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Logo!))[..8].ToLowerInvariant() + ".ico";
+
+    /// <summary>Administrateur. Met le logo actuel sur les raccourcis communs et dans la liste des applications de Windows.</summary>
+    public void RefreshSharedLinks()
+    {
+        if (Logo is null) return;
+        var icon = WriteLogo(Folder);
+        foreach (var link in new[] { _desktopLink, _menuLink }) SetIcon(link, icon);
+        using (var key = _root.OpenSubKey(_listKey, true)) key?.SetValue("DisplayIcon", icon);
+        foreach (var old in Directory.GetFiles(Folder, "logo-*.ico").Where(f => f != icon)) DeleteSoon(old);
+        RedrawIcons();
+    }
+
+    /// <summary>Sans droits particuliers. Met le logo actuel sur les raccourcis de l'utilisateur. Vrai si l'un d'eux a changé.</summary>
+    /// <param name="folder">Dossier de l'utilisateur, si le logo n'est pas encore à côté du programme.</param>
+    public bool RefreshOwnLinks(string folder)
+    {
+        if (Logo is null) return false;
+        var links = _ownPlaces.Where(Directory.Exists).SelectMany(p => Directory.GetFiles(p, Name + "*.lnk")).ToList();
+        if (links.Count == 0) return false;
+        var shared = Path.Combine(Folder, LogoName);
+        var icon = File.Exists(shared) ? shared : WriteLogo(folder);
+        return links.Count(link => SetIcon(link, icon)) > 0;
+    }
+
+    string WriteLogo(string folder)
+    {
+        var path = Path.Combine(folder, LogoName);
+        if (!File.Exists(path) || new FileInfo(path).Length != Logo!.Length) File.WriteAllBytes(path, Logo!);
+        return path;
+    }
+
+    /// <summary>Ne touche ni aux raccourcis d'un autre programme, ni à une icône choisie par l'utilisateur.</summary>
+    bool SetIcon(string path, string icon)
+    {
+        if (!File.Exists(path)) return false;
+        var link = OpenLink(path);
+        if (!Program.Equals((string)link.TargetPath, StringComparison.OrdinalIgnoreCase)) return false;
+        var now = (string)link.IconLocation;
+        var file = now.Contains(',') ? now[..now.LastIndexOf(',')] : now;
+        if (file.Equals(icon, StringComparison.OrdinalIgnoreCase)) return false;
+        var ours = file.Length == 0 || file.Equals(Program, StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(file).StartsWith("logo-", StringComparison.OrdinalIgnoreCase) && file.Contains(Name, StringComparison.OrdinalIgnoreCase);
+        if (!ours) return false;
+        link.IconLocation = icon + ",0";
+        link.Save();
+        return true;
+    }
+
+    static dynamic OpenLink(string path)
+    {
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Raccourcis impossibles sur ce PC"))!;
+        return shell.CreateShortcut(path);
+    }
+
+    /// <summary>Demande à Windows de relire les icônes affichées.</summary>
+    public static void RedrawIcons() => SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+
+    [DllImport("shell32.dll")] static extern void SHChangeNotify(int what, uint flags, IntPtr first, IntPtr second);
 
     /// <summary>Administrateur. Retire tout ce que l'installation a posé. La bibliothèque de chacun reste en place.</summary>
     public void Uninstall()
@@ -110,6 +186,7 @@ public sealed class Installation
         File.Delete(_menuLink);
         _root.DeleteSubKeyTree(_listKey, false);
         foreach (var file in new[] { ".maj.exe", ".ancien.exe" }) DeleteSoon(Path.ChangeExtension(Program, file));
+        if (Directory.Exists(Folder)) foreach (var logo in Directory.GetFiles(Folder, "logo-*.ico")) DeleteSoon(logo);
         // Le programme ouvert ne peut pas s'effacer : Windows le fait juste après sa fermeture. Le dossier ne part que s'il est vide.
         if (!File.Exists(Program)) return;
         var system = Environment.SystemDirectory;

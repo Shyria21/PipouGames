@@ -299,7 +299,9 @@ Test("Mise a jour : telechargee ailleurs quand le programme est dans Program Fil
 Test("Installation : fichiers, raccourcis, liste de Windows, remplacement puis retrait", () =>
 {
     var place = Path.Combine(root, "installation");
-    var install = new Installation(place);
+    var install = new Installation(place) { Logo = new byte[] { 1, 2, 3 } };
+    dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+    string IconOf(string link) => (string)shell.CreateShortcut(link).IconLocation;
     var user = Microsoft.Win32.Registry.CurrentUser;
     const string list = @"Software\PipouGames-essai\Uninstall";
     try
@@ -314,7 +316,28 @@ Test("Installation : fichiers, raccourcis, liste de Windows, remplacement puis r
         File.WriteAllText(source, "deux");
         install.Install(source, new Version(1, 8, 0));
         using (var key = user.OpenSubKey(list)!) Equal(("1.8.0", $"\"{install.Program}\" --desinstaller"), ((string)key.GetValue("DisplayVersion")!, (string)key.GetValue("UninstallString")!));
-        Equal(("deux", 1), (File.ReadAllText(install.Program), Directory.GetFiles(Path.GetDirectoryName(install.Program)!).Length));
+        Equal(("deux", 2), (File.ReadAllText(install.Program), Directory.GetFiles(Path.GetDirectoryName(install.Program)!).Length)); // programme et logo
+
+        // Nouveau logo : les raccourcis changent de fichier d'icône, sauf ceux que l'utilisateur a personnalisés
+        var (shared, own) = (Path.Combine(place, "Bureau", "PipouGames.lnk"), Path.Combine(place, "Bureau perso"));
+        var before = IconOf(shared);
+        Equal(true, before.Contains("logo-"));
+        Directory.CreateDirectory(own);
+        foreach (var (name, target, icon) in new[] { ("PipouGames.lnk", install.Program, ""), ("PipouGames perso.lnk", install.Program, @"C:\mon.ico,0"), ("PipouGames autre.lnk", source, "") })
+        {
+            var link = shell.CreateShortcut(Path.Combine(own, name));
+            link.TargetPath = target;
+            if (icon != "") link.IconLocation = icon;
+            link.Save();
+        }
+        var next = new Installation(place) { Logo = new byte[] { 4, 5, 6, 7 } };
+        var data = Directory.CreateDirectory(Path.Combine(place, "PipouGames")).FullName;
+        Equal((true, false), (next.RefreshOwnLinks(data), next.RefreshOwnLinks(data)));
+        Equal(true, IconOf(Path.Combine(own, "PipouGames.lnk")).StartsWith(data));
+        Equal((@"C:\mon.ico,0", ",0"), (IconOf(Path.Combine(own, "PipouGames perso.lnk")), IconOf(Path.Combine(own, "PipouGames autre.lnk"))));
+        next.RefreshSharedLinks();
+        Equal((false, 2), (IconOf(shared) == before, Directory.GetFiles(Path.GetDirectoryName(install.Program)!).Length));
+        Directory.Delete(own, true);
         install.Uninstall();
         using (var key = user.OpenSubKey(list)) Equal(true, key is null);
         Equal(0, Directory.GetFiles(place, "*.lnk", SearchOption.AllDirectories).Length);
