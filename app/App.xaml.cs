@@ -243,7 +243,7 @@ public partial class App : Application
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Ouvrir PipouGames", null, (_, _) => OpenWindow());
         menu.Items.Add("Quitter", null, (_, _) => Quit());
-        _tray = new System.Windows.Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream), Text = "PipouGames", Visible = true, ContextMenuStrip = menu };
+        _tray = new System.Windows.Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize), Text = "PipouGames", Visible = true, ContextMenuStrip = menu };
         _tray.MouseClick += (_, a) => { if (a.Button == System.Windows.Forms.MouseButtons.Left) OpenWindow(); };
     }
 

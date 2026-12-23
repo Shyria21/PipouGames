@@ -111,7 +111,7 @@ public partial class MainWindow
         SourcePanel.Margin = glass ? new Thickness(0, 0, 0, 14) : new Thickness(0, 0, 12, 4);
         StatusPanel.Margin = new Thickness(0, 0, 0, glass ? 0 : 4);
         InstalledOnly.Margin = new Thickness(glass ? 0 : 6, 0, 0, 0);
-        Logo.Margin = glass ? new Thickness(14, 0, 0, 12) : new Thickness(0, 0, 16, 0);
+        Logo.Margin = glass ? new Thickness(6, 0, 0, 12) : new Thickness(0, 0, 16, 0);
         StatsText.Margin = glass ? new Thickness(14, 12, 0, 0) : new Thickness(0, 0, 28, 0);
         HoursPanel.Margin = new Thickness(0, 0, rail ? 0 : 28, 0);
 

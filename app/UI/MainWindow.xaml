@@ -252,7 +252,10 @@
     </Grid>
 
     <DockPanel x:Name="Header" Grid.Column="1">
-      <TextBlock x:Name="Logo" Text="PipouGames" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Top" Padding="0,10,0,0" Height="44"/>
+      <StackPanel x:Name="Logo" Orientation="Horizontal" VerticalAlignment="Top" Height="44">
+        <Image Source="/Assets/logo.png" Width="42" Margin="0,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="PipouGames" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
+      </StackPanel>
       <StackPanel x:Name="Tools" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
         <TextBox x:Name="SearchBox" Style="{StaticResource Field}" Width="200" Margin="0,0,8,0" Tag="Nom du jeu" AutomationProperties.Name="Nom du jeu à chercher" Visibility="Collapsed" TextChanged="OnFilterChanged"/>
         <Button x:Name="SearchButton" Style="{StaticResource RoundButton}" ToolTip="Chercher un jeu (Ctrl+F)" AutomationProperties.Name="Chercher un jeu" Click="OnSearch">

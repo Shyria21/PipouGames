@@ -1,3 +1,1 @@
-- Quatre nouveaux designs : Jour, Salon, Verre et Guimauve, en plus de Nuit
-- Pour changer : menu, Réglages, « Changer de design »
-- Le design s’applique tout de suite, et chaque PC garde le sien
+- Nouveau logo : sur le bureau, dans la barre des tâches et dans le logiciel

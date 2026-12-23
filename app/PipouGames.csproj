@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AssemblyName>PipouGames</AssemblyName>
     <RootNamespace>PipouGames</RootNamespace>
-    <Version>1.8.0</Version>
+    <Version>1.8.1</Version>
     <!-- Compôte et dépôt GitHub des mises à jour, sous la forme compte/depot. Vide : pas de mises à jour. -->
     <DepotMaj>Shyria21/PipouGames</DepotMaj>
     <ApplicationIcon>Assets\pipou.ico</ApplicationIcon>
@@ -44,6 +44,7 @@
   <ItemGroup>
     <Resource Include="Assets\*.ttf" />
     <Resource Include="Assets\pipou.ico" />
+    <Resource Include="Assets\logo*.png" />
     <Resource Include="Assets\discord.png" />
     <Resource Include="Assets\design-*.jpg" />
     <EmbeddedResource Include="..\NOUVEAUTES.md" LogicalName="nouveautes.md" />
