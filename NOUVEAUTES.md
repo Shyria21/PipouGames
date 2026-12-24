@@ -1,1 +1,2 @@
-- Le nouveau logo remplace vraiment l’ancien sur le raccourci du bureau
+- PipouGames utilise maintenant .NET 10, la base de Microsoft encore suivie pour la sécurité
+- Rien ne change dans l’utilisation
