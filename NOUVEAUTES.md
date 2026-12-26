@@ -1,1 +1,4 @@
-- Nouvelle image de profil dans « À propos »
+- Mon journal : un calendrier de tes parties, jour par jour, et tes dernières parties. Il commence avec cette version
+- Fiche de chaque jeu (bouton étoile) : ta note sur 5, tes notes écrites et où tu en es : à faire, en cours, terminé ou abandonné. Tes jeux déjà terminés le restent
+- Mes listes : tes favoris, et autant de listes que tu veux
+- Tout se retrouve sur tes autres PC si la sauvegarde est activée

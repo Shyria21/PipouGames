@@ -1,0 +1,70 @@
+<UserControl x:Class="PipouGames.UI.ListsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource Ink}" SizeChanged="OnSize">
+  <Grid>
+    <!-- Toutes les listes -->
+    <DockPanel x:Name="AllPanel">
+      <DockPanel DockPanel.Dock="Top" Margin="0,4,0,16">
+        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Nouvelle liste" Click="OnNew"/>
+        <TextBlock Text="Mes listes" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="28" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+          <UniformGrid x:Name="Cards" VerticalAlignment="Top" Margin="-8,0"/>
+          <TextBlock x:Name="HintText" Text="Crée tes propres listes : « À jouer à deux », « Pour le soir », « À finir »… Tes jeux restent aussi dans la bibliothèque." Foreground="{DynamicResource Soft}" TextWrapping="Wrap" Margin="4,12,4,20"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- Une liste -->
+    <DockPanel x:Name="OnePanel" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Margin="0,4,0,16">
+        <Button x:Name="BackButton" Style="{StaticResource RoundButton}" ToolTip="Toutes mes listes" AutomationProperties.Name="Toutes mes listes" Click="OnBack"><Path Style="{StaticResource LineIcon}" Data="{StaticResource PreviousIcon}"/></Button>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+          <Button x:Name="EditButton" Style="{StaticResource SoftButton}" Content="Modifier…" Margin="0,0,8,0" Click="OnEdit"/>
+          <Button x:Name="PickButton" Style="{StaticResource PrimaryButton}" Click="OnPick"/>
+        </StackPanel>
+        <Ellipse x:Name="OneDot" Width="16" Height="16" Margin="18,0,12,0" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="OneName" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="24" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="OneCount" Foreground="{DynamicResource Soft}" FontSize="15"/>
+        </StackPanel>
+      </DockPanel>
+      <Grid>
+        <ScrollViewer x:Name="CoversScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <WrapPanel x:Name="Covers" Margin="-6,0,0,16"/>
+        </ScrollViewer>
+        <TextBlock x:Name="EmptyText" Text="Cette liste est vide. Clique sur « Choisir les jeux » pour la remplir." FontSize="18" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Border x:Name="PickPanel" Background="{DynamicResource Subtle}" CornerRadius="22" Padding="16,16,8,8" Margin="0,0,0,24">
+          <DockPanel>
+            <TextBox x:Name="PickSearch" DockPanel.Dock="Top" Style="{StaticResource Field}" Tag="Nom du jeu" AutomationProperties.Name="Nom du jeu à chercher" Margin="0,0,8,12" TextChanged="OnPickSearch"/>
+            <ListBox x:Name="PickList" Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource Ink}" HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                     KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="Jeux à choisir">
+              <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                  <Setter Property="Focusable" Value="False"/>
+                  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="ListBoxItem">
+                        <CheckBox IsChecked="{Binding In}" Style="{StaticResource PickCheck}" AutomationProperties.Name="{Binding View.Name}">
+                          <DockPanel>
+                            <ContentControl Content="{Binding View}" ContentTemplate="{StaticResource SmallCover}" Width="40" Height="54" Focusable="False" Margin="0,0,14,0"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding View.Time}" Foreground="{DynamicResource Soft}" VerticalAlignment="Center" Margin="16,0,8,0"/>
+                            <TextBlock Text="{Binding View.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                          </DockPanel>
+                        </CheckBox>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </ListBox.ItemContainerStyle>
+            </ListBox>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+  </Grid>
+</UserControl>

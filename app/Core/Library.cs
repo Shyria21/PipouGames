@@ -52,6 +52,13 @@ public sealed class Library
         data.Games.RemoveAll(g => g is null || string.IsNullOrWhiteSpace(g.Id) || string.IsNullOrWhiteSpace(g.Name));
         data.Games = data.Games.DistinctBy(g => g.Id).ToList();
         data.Peers = (data.Peers ?? new()).Where(p => p?.PcId is { Length: > 0 } && p.Seconds is not null).ToList();
+        data.Groups = GameGroup.Clean(data.Groups);
+        data.Plays = Journal.Clean(data.Plays);
+        foreach (var g in data.Games)
+        {
+            g.Rating = Math.Clamp(g.Rating, 0, 5);
+            if (g.Note?.Length > Game.NoteLimit) g.Note = g.Note[..Game.NoteLimit];
+        }
         LibraryMerge.Recount(data);
         return data;
     }
@@ -72,7 +79,7 @@ public sealed class Library
     /// <summary>Contenu sans date, pour savoir si quelque chose a changé.</summary>
     public string Content() => Copy(null);
 
-    string Copy(DateTime? savedAt) => JsonSerializer.Serialize(new LibraryFile { Games = Data.Games.Select(LibraryMerge.Portable).ToList(), PcId = Data.PcId, PcName = Data.PcName, Peers = Data.Peers, SavedAt = savedAt }, Json);
+    string Copy(DateTime? savedAt) => JsonSerializer.Serialize(new LibraryFile { Games = Data.Games.Select(LibraryMerge.Portable).ToList(), PcId = Data.PcId, PcName = Data.PcName, Peers = Data.Peers, Groups = Data.Groups, Plays = Data.Plays, SavedAt = savedAt }, Json);
 
     /// <summary>Applique le résultat d'une recherche de jeux. Rien n'est jamais supprimé : un jeu absent devient « Non installé ».</summary>
     public void Merge(ScanResult scan)

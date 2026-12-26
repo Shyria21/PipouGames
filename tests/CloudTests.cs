@@ -40,7 +40,7 @@ static class CloudTests
         {
             var cloud = new MemoryCloud();
             var old = Pc(root, "ancien");
-            Add(old, "riot:lol", 10).SetDone(true);
+            Add(old, "riot:lol", 10).SetProgress(Progress.Finished);
             Sync(old, cloud);
             var fresh = Pc(root, "nouveau");
             Equal(true, fresh.IsNew);
@@ -56,11 +56,11 @@ static class CloudTests
         {
             var cloud = new MemoryCloud();
             var (a, b) = (Pc(root, "c1"), Pc(root, "c2"));
-            Add(a, "x").SetDone(true);
+            Add(a, "x").SetProgress(Progress.Finished);
             a.Data.Games[0].SetManual(600);
             Sync(a, cloud); Sync(b, cloud);
             Thread.Sleep(20);
-            Get(b, "x").SetDone(false);
+            Get(b, "x").SetProgress(Progress.Playing);
             Get(b, "x").SetManual(60);
             Get(b, "x").SetHidden(true);
             Sync(b, cloud); Sync(a, cloud); Sync(b, cloud);
@@ -215,7 +215,7 @@ static class CloudTests
         });
     }
 
-    sealed class MemoryCloud : ICloud
+    internal sealed class MemoryCloud : ICloud
     {
         public Dictionary<string, string> Files = new();
         public int Writes;

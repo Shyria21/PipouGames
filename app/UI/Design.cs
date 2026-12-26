@@ -50,6 +50,34 @@ public sealed record Design(string Key, string Name, string About, bool Dark, st
         }),
     };
 
+    /// <summary>Teintes du journal, d'un jour sans jeu à un jour de plus de 4 h.</summary>
+    static readonly Dictionary<string, string[]> Heats = new()
+    {
+        [Night] = new[] { "#1D1D1D", "#173A63", "#1F5AA0", "#2C78D6", "#5AA2F5" },
+        [Day] = new[] { "#E6E6E6", "#CFE1FB", "#8DBAF5", "#3F83E0", "#1A4F9E" },
+        [Living] = new[] { "#30343F", "#173A63", "#1F5AA0", "#2C78D6", "#5AA2F5" },
+        [Glass] = new[] { "#24FFFFFF", "#2F5F8C", "#3B7DB8", "#5AA3E0", "#A3D3FA" },
+        [Candy] = new[] { "#FFFFFF", "#FFC4DB", "#F48DB6", "#D94E8B", "#A01B56" },
+    };
+
+    public Brush[] Heat => Heats[Key].Select(Paint).ToArray();
+
+    static Brush Paint(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>Texte noir ou blanc, celui qui se lit le mieux sur ce fond.</summary>
+    public static Brush Readable(Brush background)
+    {
+        var c = ((SolidColorBrush)background).Color;
+        double Linear(byte v) => v / 255d <= 0.03928 ? v / 255d / 12.92 : Math.Pow((v / 255d + 0.055) / 1.055, 2.4);
+        var light = 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
+        return light > 0.179 ? Brushes.Black : Brushes.White;
+    }
+
     public static Design Current { get; private set; } = All[0];
 
     public Uri Preview => new($"pack://application:,,,/Assets/design-{Key}.jpg");
@@ -60,11 +88,8 @@ public sealed record Design(string Key, string Name, string About, bool Dark, st
         Current = All.FirstOrDefault(d => d.Key == key) ?? All[0];
         var resources = Application.Current.Resources;
         for (var i = 0; i < Roles.Length; i++)
-        {
-            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Current.Colors[i]));
-            brush.Freeze();
-            resources[Roles[i]] = brush;
-        }
+            resources[Roles[i]] = Paint(Current.Colors[i]);
+        resources["Star"] = Paint(Current.Key == Candy ? "#CB2C6B" : Current.Dark ? "#FFC83D" : "#C77F00");
         var round = Current.Key == Candy;
         resources["TitleFont"] = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/#" + (round ? "Fredoka" : "Unbounded"));
         resources["TextFont"] = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/#" + (round ? "Fredoka" : "Figtree"));

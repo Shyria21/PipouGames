@@ -27,7 +27,10 @@ public static class LibraryMerge
 
             // Choix de l'utilisateur : le plus récent gagne
             if (o.DoneAt is null && g.DoneAt is null) g.Done |= o.Done;
-            else if (Newer(o.DoneAt, g.DoneAt)) (g.Done, g.DoneAt) = (o.Done, o.DoneAt);
+            else if (Newer(o.DoneAt, g.DoneAt)) (g.Done, g.Status, g.DoneAt) = (o.Done, o.Status, o.DoneAt);
+            else if (o.DoneAt == g.DoneAt) g.Status ??= o.Status; // même choix, passé entre-temps par une version qui ne connaît que « terminé »
+            if (Newer(o.RatingAt, g.RatingAt)) (g.Rating, g.RatingAt) = (o.Rating, o.RatingAt);
+            if (Newer(o.NoteAt, g.NoteAt)) (g.Note, g.NoteAt) = (o.Note, o.NoteAt);
             if (o.ManualAt is null && g.ManualAt is null) g.ManualMinutes = Math.Max(g.ManualMinutes, o.ManualMinutes);
             else if (Newer(o.ManualAt, g.ManualAt)) (g.ManualMinutes, g.ManualAt) = (o.ManualMinutes, o.ManualAt);
             if (Newer(o.HiddenAt, g.HiddenAt)) (g.Hidden, g.HiddenAt) = (o.Hidden, o.HiddenAt);
@@ -40,6 +43,8 @@ public static class LibraryMerge
                 foreach (var (id, seconds) in peer.Seconds)
                     if (known.TryGetValue(id, out var g)) g.CountedSeconds = Math.Max(g.CountedSeconds, seconds);
         }
+        GameGroup.Combine(mine, other);
+        Journal.Combine(mine, other);
         Recount(mine);
     }
 
@@ -55,7 +60,7 @@ public static class LibraryMerge
         Id = o.Id, Name = o.Name, Source = o.Source, InstallUri = SafeInstallUri(o),
         LauncherMinutes = o.LauncherMinutes, CountedSeconds = o.CountedSeconds,
         ManualMinutes = o.ManualMinutes, ManualAt = o.ManualAt, LastPlayed = o.LastPlayed,
-        Done = o.Done, DoneAt = o.DoneAt, Hidden = o.Hidden, HiddenAt = o.HiddenAt,
+        Done = o.Done, Status = o.Status, DoneAt = o.DoneAt, Rating = o.Rating, RatingAt = o.RatingAt, Note = o.Note, NoteAt = o.NoteAt, Hidden = o.Hidden, HiddenAt = o.HiddenAt,
         CoverHints = SafeImages(o.CoverHints), HeroHints = SafeImages(o.HeroHints), SearchNames = o.SearchNames ?? new(),
     };
 

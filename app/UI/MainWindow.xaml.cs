@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         Activated += async (_, _) => { if (DateTime.Now - _lastScan > TimeSpan.FromMinutes(1)) await ScanAsync(); };
         _tracker.Tick += async (_, _) => await TrackAsync();
         _tracker.Start();
-        _messageTimer.Tick += (_, _) => { _messageTimer.Stop(); MessageText.Text = ""; };
+        _messageTimer.Tick += (_, _) => { _messageTimer.Stop(); MessageBubble.Visibility = Visibility.Collapsed; };
         StartCloud();
         Rebuild();
     }
@@ -140,6 +140,7 @@ public partial class MainWindow : Window
         }
         finally { _filling = false; }
         CloudPanel.ShowWall();
+        RefreshPage();
     }
 
     // ---------- Heures par launcher ----------
@@ -211,7 +212,7 @@ public partial class MainWindow : Window
         (HoursLegend.Visibility, HoursBar.Visibility) = Narrow && HoursLegend.Children.Count > 2 ? (Visibility.Collapsed, Visibility.Visible)
             : (Visibility.Visible, Candy ? Visibility.Collapsed : Visibility.Visible); // Guimauve : les étiquettes suffisent
 
-    GameView ViewOf(Game g)
+    public GameView ViewOf(Game g)
     {
         if (!_views.TryGetValue(g.Id, out var view)) _views[g.Id] = view = new GameView(g, _images);
         return view;
@@ -233,7 +234,7 @@ public partial class MainWindow : Window
         foreach (var pill in SourcePanel.Children.OfType<RadioButton>()) if ((string)pill.Content == _source) pill.IsChecked = true;
     }
 
-    static string Plain(string text) =>
+    public static string Plain(string text) =>
         string.Concat(text.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)).ToLowerInvariant();
 
     void OnFilterChanged(object sender, RoutedEventArgs e) { if (IsInitialized) Rebuild(); }
@@ -243,6 +244,7 @@ public partial class MainWindow : Window
     /// <summary>La loupe ouvre le champ et devient une croix, qui le vide et le referme.</summary>
     void ShowSearch(bool open)
     {
+        if (open && !OnLibrary) GoTo(Page.Library);
         SearchBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SearchMark.Data = (Geometry)FindResource(open ? "CloseIcon" : "SearchIcon");
         var label = open ? "Fermer la recherche" : "Chercher un jeu";
@@ -254,6 +256,7 @@ public partial class MainWindow : Window
             SearchBox.SelectAll();
         }
         else SearchBox.Text = "";
+        FitHeader();
     }
 
     void OnSearch(object sender, RoutedEventArgs e) => ShowSearch(!SearchBox.IsVisible);
@@ -267,6 +270,7 @@ public partial class MainWindow : Window
             ShowSearch(false);
             SearchButton.Focus();
         }
+        else if (e.Key == Key.Escape && Back()) { }
         else return;
         e.Handled = true;
     }
@@ -340,11 +344,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (_images.Find(view.Game, ImageKind.Hero) is null) await Task.Run(() => _images.EnsureAsync(view.Game));
-            var hero = await Task.Run(() => ImageService.Load(_images.Find(view.Game, ImageKind.Hero), 0, false));
+            var hero = await HeroAsync(view);
             if (view != _current) return;
-            // Les images presque carrées ont leur sujet en haut : on garde le haut plutôt que le milieu
-            HeroBrush.AlignmentY = hero is not null && hero.Width / hero.Height < 2.2 ? AlignmentY.Top : AlignmentY.Center;
+            HeroBrush.AlignmentY = HeroAlignment(hero);
             HeroBrush.ImageSource = hero;
             if (!Glass) return;
             var backdrop = await Task.Run(() => Blurred(_images.Find(view.Game, ImageKind.Hero) ?? _images.Find(view.Game, ImageKind.Cover)));
@@ -358,14 +360,13 @@ public partial class MainWindow : Window
         if (_current is null) return;
         var g = _current.Game;
         TitleText.Text = g.Name;
-        var source = g.Source == Sources.Manual ? "Autre jeu" : g.Source;
-        SubtitleText.Text = $"{source}, {GameView.FormatTime(g.TotalMinutes)} de jeu, {GameView.FormatLast(g.LastPlayed)}" + (g.Installed ? "" : ", non installé");
-        DoneBox.IsChecked = g.Done;
+        SubtitleText.Text = Describe(g);
+        StateButton.Content = Progress.All.FirstOrDefault(p => p.Key == g.Progress).Label ?? "Où j’en suis";
+        SheetStar.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, g.Rating > 0 ? "Star" : "Ink");
+        if (g.Rating > 0) SheetStar.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Star");
+        else SheetStar.Fill = null;
         PlayButton.IsEnabled = !_current.Running;
-        PlayButton.Content = _current.Running ? "En cours"
-            : g.Installed ? Candy ? "On joue !" : "Jouer"
-            : g.Source == Sources.Manual ? "Retrouver le jeu"
-            : g.InstallUri is not null ? "Installer" : "Ouvrir " + g.Source;
+        PlayButton.Content = PlayLabel(_current);
     }
 
     void OnRailWheel(object sender, MouseWheelEventArgs e)
@@ -414,9 +415,10 @@ public partial class MainWindow : Window
 
     // ---------- Jouer et compter le temps ----------
 
-    void OnPlay(object sender, RoutedEventArgs e)
+    void OnPlay(object sender, RoutedEventArgs e) { if (_current is not null) Launch(_current.Game); }
+
+    public void Launch(Game g)
     {
-        if (_current?.Game is not { } g) return;
         if (g.Installed && g.LaunchTarget is { } target)
         {
             if (Open(target, g.LaunchArgs, g.Source)) Say($"Lancement de {g.Name}…");
@@ -479,7 +481,11 @@ public partial class MainWindow : Window
                 var now = running.Contains(g.Id);
                 if (now)
                 {
-                    if (view.Running && !g.CountedByLauncher) g.CountedSeconds += elapsed;
+                    if (view.Running)
+                    {
+                        if (!g.CountedByLauncher) g.CountedSeconds += elapsed;
+                        Journal.Record(_library.Data, g.Id, DateTime.UtcNow, elapsed);
+                    }
                     g.LastPlayed = DateTime.Now;
                     counted = true;
                 }
@@ -492,7 +498,11 @@ public partial class MainWindow : Window
                 if (now) view.Refresh();
             }
             if (counted || ended) UpdateInfo();
-            if (ended || (counted && _sinceSave.Elapsed > TimeSpan.FromMinutes(1))) TrySave();
+            if (ended || (counted && _sinceSave.Elapsed > TimeSpan.FromMinutes(1)))
+            {
+                TrySave();
+                if (_page != Page.Lists) RefreshPage();
+            }
             if (rescan) await ScanAsync();
         }
         catch (Exception e) { App.Log(e); }
@@ -501,21 +511,20 @@ public partial class MainWindow : Window
 
     // ---------- Actions sur un jeu ----------
 
-    void OnDone(object sender, RoutedEventArgs e)
-    {
-        if (_current is null || _current.Game.Done == (DoneBox.IsChecked == true)) return; // simple affichage
-        _current.Game.SetDone(DoneBox.IsChecked == true);
-        _current.Refresh();
-        TrySave();
-        Rebuild();
-    }
-
     void OnGameMenu(object sender, RoutedEventArgs e)
     {
         if (_current is not { } view) return;
         var g = view.Game;
+        var favorites = GameGroup.Visible(_library.Data)[0];
         var items = new List<(string, Action)>
         {
+            (favorites.Has(g.Id) ? "Retirer des favoris" : "Ajouter aux favoris", () =>
+            {
+                favorites.Put(g.Id, !favorites.Has(g.Id));
+                TrySave();
+                Say(favorites.Has(g.Id) ? $"{g.Name} est dans tes favoris" : $"{g.Name} n’est plus dans tes favoris");
+            }),
+            ("Mettre dans une liste…", () => OpenSheet(view)),
             ("Changer la jaquette…", () => PickImage(view, ImageKind.Cover)),
             ("Changer la grande image…", () => PickImage(view, ImageKind.Hero)),
         };
@@ -572,6 +581,7 @@ public partial class MainWindow : Window
         dialog.ShowDialog();
         if (dialog.LastAdded is not { } game) return;
         TrySave();
+        if (!OnLibrary) GoTo(Page.Library);
         OnReset(sender, e);
         if (_shown.FirstOrDefault(v => v.Game == game) is { } view)
         {
@@ -733,6 +743,7 @@ public partial class MainWindow : Window
     public void Say(string message)
     {
         MessageText.Text = message;
+        MessageBubble.Visibility = Visibility.Visible;
         if (SettingsPanel.IsOpen) SettingsPanel.Note(message);
         _messageTimer.Stop();
         _messageTimer.Start();

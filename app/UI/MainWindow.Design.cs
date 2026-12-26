@@ -56,7 +56,7 @@ public partial class MainWindow
 
         // Qui va où
         FitHeader();
-        Fill(SideTop, glass ? new FrameworkElement[] { Logo } : Array.Empty<FrameworkElement>());
+        Fill(SideTop, glass ? new FrameworkElement[] { Logo, NavPanel } : Array.Empty<FrameworkElement>());
         Fill(SideBox, glass ? new FrameworkElement[] { SourcePanel, StatusPanel } : Array.Empty<FrameworkElement>());
         Fill(SideBottom, glass ? new FrameworkElement[] { StatsText } : Array.Empty<FrameworkElement>());
         Fill(CardHours, rail ? new FrameworkElement[] { StatsText, HoursPanel } : Array.Empty<FrameworkElement>());
@@ -64,10 +64,13 @@ public partial class MainWindow
         if (!rail) Fill(Stats, glass ? new FrameworkElement[] { ListTools, HoursPanel } : new FrameworkElement[] { ListTools, StatsText, HoursPanel });
 
         Sidebar.Visibility = Backdrop.Visibility = If(glass);
-        LivingCards.Visibility = If(rail);
-        Stats.Visibility = If(!rail);
+        LivingCards.Visibility = If(rail && OnLibrary);
+        Stats.Visibility = If(!rail && OnLibrary);
+        FilterPanel.Visibility = SideBox.Visibility = If(OnLibrary);
+        NavPanel.Orientation = glass ? Orientation.Vertical : Orientation.Horizontal;
+        NavPanel.Margin = new Thickness(0, 0, 0, glass ? 16 : 0);
         HeroShade.Visibility = If(Living);
-        LowerPanel.Visibility = If(glass || Living && table);
+        LowerPanel.Visibility = If(OnLibrary && (glass || Living && table));
         if (Living) LowerPanel.SetResourceReference(Border.BackgroundProperty, "Bubble");
         else LowerPanel.Background = Sidebar.Background;
         // Boutons posés directement sur l'image : fond sombre, pour rester lisibles sur une image claire
@@ -92,7 +95,10 @@ public partial class MainWindow
         Header.HorizontalAlignment = glass ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
         if (!glass) HeroArt.Margin = HeroFront.Margin = candy ? new Thickness(40, 0, 40, 0) : default;
         if (Living) HeroFront.Margin = new Thickness(24, 0, 24, 0);
-        MessageBubble.Margin = new Thickness(40, glass && !Narrow ? 84 : 16, glass ? 22 : 40, 16);
+        Grid.SetRow(MessageBubble, rail && OnLibrary ? 2 : 1);
+        MessageBubble.Margin = new Thickness(40, glass && OnLibrary ? Narrow ? 28 : 108 : 16, glass ? 46 : candy ? 80 : Living ? 64 : 40, 16);
+        MessageBubble.VerticalAlignment = OnLibrary ? VerticalAlignment.Top : VerticalAlignment.Bottom; // sur les autres pages, les boutons sont en haut
+        ListsPanel.Margin = JournalPanel.Margin = SheetPanel.Margin = glass ? new Thickness(0, 12, 24, 0) : Living ? new Thickness(64, 8, 64, 0) : new Thickness(40, 8, 40, 0);
         LowerPanel.Margin = glass ? new Thickness(0, 20, 24, 24) : new Thickness(40, 0, 40, 24);
         Stats.Margin = glass ? new Thickness(24, 36, 48, 8) : LowerPanel.IsVisible || Living ? new Thickness(64, 16, 64, 8) : new Thickness(40, 18, 40, 8);
         Games.Margin = glass ? new Thickness(0, 0, 25, table ? 36 : 26) : Living && table ? new Thickness(24, 0, 24, 26) : default;
@@ -117,7 +123,7 @@ public partial class MainWindow
 
         // Boutons du jeu : « Jouer » passe devant quand le texte est posé directement sur l'image
         var playFirst = Living || candy;
-        Fill(InfoButtons, playFirst ? new FrameworkElement[] { PlayButton, DoneBox, GameMenuButton } : new FrameworkElement[] { GameMenuButton, DoneBox, PlayButton });
+        Fill(InfoButtons, playFirst ? new FrameworkElement[] { PlayButton, StateButton, SheetButton, GameMenuButton } : new FrameworkElement[] { GameMenuButton, SheetButton, StateButton, PlayButton });
         InfoButtons.LastChildFill = !playFirst;
         PlayButton.Margin = new Thickness(playFirst ? 0 : 12, 0, 0, 0);
         PlayButton.MinWidth = playFirst ? 186 : 0;
@@ -150,24 +156,27 @@ public partial class MainWindow
         group.Resources["FillHover"] = OnImageHover;
     }
 
-    /// <summary>Fenêtre étroite : les filtres passent sur leur propre ligne, sous le nom et la recherche.</summary>
+    /// <summary>Les filtres ont leur propre ligne, sous le nom et les pages, sauf sur un très grand écran.</summary>
     void FitHeader()
     {
         if (Glass)
         {
             // Fenêtre étroite : les boutons passent au-dessus de l'image, sinon ils couvriraient la carte du jeu
             Fill(Header, Tools);
-            Grid.SetRow(Header, Narrow ? 0 : 1);
-            Header.Margin = Narrow ? new Thickness(0, 16, 24, 0) : new Thickness(0, 44, 46, 0);
+            var above = Narrow || !OnLibrary;
+            Grid.SetRow(Header, above ? 0 : 1);
+            Header.Margin = above ? new Thickness(0, 16, 24, 0) : new Thickness(0, 44, 46, 0);
             HeroArt.Margin = HeroFront.Margin = new Thickness(0, Narrow ? 12 : 24, 24, 0);
             return;
         }
         Grid.SetRow(Header, 0);
-        DockPanel.SetDock(FilterPanel, Narrow ? Dock.Bottom : Dock.Left);
-        FilterPanel.Margin = new Thickness(Narrow ? -14 : 0, Narrow ? 8 : 0, 0, 0);
+        var twoRows = Root.ActualWidth < 1800;
+        DockPanel.SetDock(FilterPanel, twoRows ? Dock.Bottom : Dock.Left);
+        FilterPanel.Margin = new Thickness(twoRows ? -14 : 24, twoRows ? 6 : 0, 0, 0);
+        NavPanel.Visibility = If(!SearchBox.IsVisible || Root.ActualWidth >= 1080); // la recherche ouverte prend sa place
         Fill(FilterPanel, SourcePanel, StatusPanel);
-        if (Narrow) Fill(Header, FilterPanel, Logo, Tools);
-        else Fill(Header, Logo, Tools, FilterPanel);
+        if (twoRows) Fill(Header, FilterPanel, Logo, Tools, NavPanel);
+        else Fill(Header, Logo, NavPanel, Tools, FilterPanel);
     }
 
     void OnRootSize(object sender, SizeChangedEventArgs e)
@@ -303,7 +312,7 @@ public partial class MainWindow
     {
         var games = _library.Data.Games.Where(g => g.Shown).ToList();
         FinishedText.Text = $"{games.Count(g => g.Done)} sur {games.Count}";
-        var next = games.Where(g => g.Installed && !g.Done && g.LastPlayed is not null && g != _current?.Game).MaxBy(g => g.LastPlayed);
+        var next = games.Where(g => g.Installed && g.Progress is not (Progress.Finished or Progress.Dropped) && g.LastPlayed is not null && g != _current?.Game).MaxBy(g => g.LastPlayed);
         _nextUp = next is null ? null : ViewOf(next);
         NextUpText.Text = _nextUp?.Name ?? "Aucun jeu en cours";
         NextUpButton.IsEnabled = _nextUp is not null;

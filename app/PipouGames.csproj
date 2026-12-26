@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AssemblyName>PipouGames</AssemblyName>
     <RootNamespace>PipouGames</RootNamespace>
-    <Version>1.8.4</Version>
+    <Version>1.9.0</Version>
     <!-- Compôte et dépôt GitHub des mises à jour, sous la forme compte/depot. Vide : pas de mises à jour. -->
     <DepotMaj>Shyria21/PipouGames</DepotMaj>
     <ApplicationIcon>Assets\pipou.ico</ApplicationIcon>

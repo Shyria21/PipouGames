@@ -227,7 +227,10 @@
             <Button x:Name="GameMenuButton" Style="{StaticResource RoundButton}" Width="60" MinHeight="56" ToolTip="Options du jeu" AutomationProperties.Name="Options du jeu" Click="OnGameMenu">
               <Path Style="{StaticResource DotsMark}"/>
             </Button>
-            <CheckBox x:Name="DoneBox" Style="{StaticResource DoneCheck}" Content="Jeu terminé" Margin="12,0,0,0" Checked="OnDone" Unchecked="OnDone"/>
+            <Button x:Name="SheetButton" Style="{StaticResource RoundButton}" Width="60" MinHeight="56" Margin="12,0,0,0" ToolTip="Ma note, mes notes et mes listes" AutomationProperties.Name="Fiche du jeu" Click="OnSheet">
+              <Viewbox Width="24" Height="24"><Path x:Name="SheetStar" Width="24" Height="24" Data="{StaticResource StarIcon}" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round"/></Viewbox>
+            </Button>
+            <Button x:Name="StateButton" Style="{StaticResource SoftButton}" MinHeight="56" Margin="12,0,0,0" ToolTip="Où j’en suis" Click="OnState"/>
             <Button x:Name="PlayButton" Style="{StaticResource PrimaryButton}" Content="Jouer" MinHeight="56" FontSize="19" Click="OnPlay"/>
           </DockPanel>
         </StackPanel>
@@ -241,14 +244,6 @@
         </Grid>
       </Border>
       <StackPanel x:Name="HeroTools" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,40,34"/>
-      <Border x:Name="MessageBubble" Background="{DynamicResource Bubble}" CornerRadius="18" Padding="18,9" MaxWidth="640" HorizontalAlignment="Right" VerticalAlignment="Top">
-        <Border.Style>
-          <Style TargetType="Border">
-            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=MessageText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-          </Style>
-        </Border.Style>
-        <TextBlock x:Name="MessageText" FontSize="15" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-      </Border>
     </Grid>
 
     <DockPanel x:Name="Header" Grid.Column="1">
@@ -267,6 +262,11 @@
         <Button x:Name="MenuButton" Style="{StaticResource RoundButton}" Margin="8,0,0,0" ToolTip="Menu" AutomationProperties.Name="Menu de PipouGames" Click="OnMenu">
           <Path Style="{StaticResource DotsMark}"/>
         </Button>
+      </StackPanel>
+      <StackPanel x:Name="NavPanel" AutomationProperties.Name="Pages">
+        <RadioButton x:Name="NavLibrary" Style="{StaticResource NavTab}" GroupName="Page" Content="Bibliothèque" IsChecked="True" Click="OnNav"/>
+        <RadioButton x:Name="NavLists" Style="{StaticResource NavTab}" GroupName="Page" Content="Mes listes" Click="OnNav"/>
+        <RadioButton x:Name="NavJournal" Style="{StaticResource NavTab}" GroupName="Page" Content="Mon journal" Click="OnNav"/>
       </StackPanel>
       <WrapPanel x:Name="FilterPanel">
         <WrapPanel x:Name="SourcePanel" AutomationProperties.Name="Provenance"/>
@@ -400,6 +400,14 @@
         <Button x:Name="ResetButton" Style="{StaticResource SoftButton}" Content="Voir tous les jeux" HorizontalAlignment="Center" Margin="0,16,0,0" Click="OnReset"/>
       </StackPanel>
     </Grid>
+
+    <ui:ListsView x:Name="ListsPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
+    <ui:JournalView x:Name="JournalPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
+    <ui:SheetView x:Name="SheetPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
+
+    <Border x:Name="MessageBubble" Visibility="Collapsed" Grid.Column="1" Grid.RowSpan="3" IsHitTestVisible="False" Background="{DynamicResource Bubble}" CornerRadius="18" Padding="18,9" MaxWidth="640" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <TextBlock x:Name="MessageText" FontSize="15" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    </Border>
 
     <ui:SettingsView x:Name="SettingsPanel" Grid.RowSpan="4" Grid.ColumnSpan="2"/>
     <ui:DesignView x:Name="DesignPanel" Grid.RowSpan="4" Grid.ColumnSpan="2"/>

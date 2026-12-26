@@ -348,6 +348,7 @@ Test("Installation : fichiers, raccourcis, liste de Windows, remplacement puis r
 });
 
 CloudTests.Run(root, Test);
+DiaryTests.Run(root, Test);
 
 Directory.Delete(root, true);
 Console.WriteLine($"\n{passed} réussis, {failed} en échec");

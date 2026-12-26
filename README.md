@@ -1,6 +1,6 @@
 # PipouGames
 
-Tous tes jeux dans une seule bibliothèque, avec ton temps de jeu et les jeux terminés.
+Tous tes jeux dans une seule bibliothèque, avec ton temps de jeu, les jeux terminés, tes notes, tes listes et un journal de tes parties.
 
 ## [Télécharger PipouGames](https://github.com/Shyria21/PipouGames/releases/latest/download/PipouGames.exe)
 
@@ -22,6 +22,8 @@ Si ton antivirus signale un virus, ne force pas l'ouverture.
 ## Bon à savoir
 
 - Steam et GOG donnent leurs heures de jeu. Pour les autres launchers, PipouGames compte à partir de son installation, tant qu'il reste ouvert près de l'horloge.
+- Le journal ne connaît que les parties jouées pendant que PipouGames est ouvert, même près de l'horloge. Il commence avec la version 1.9.0.
+- Le bouton étoile ouvre la fiche du jeu : ta note, tes notes écrites et tes listes. Elles restent chez toi, comme le reste.
 - Pour ajouter tes heures d'avant : sur le jeu, bouton •••, puis « Ajouter mes heures d'avant… ».
 
 ## Publier une nouvelle version

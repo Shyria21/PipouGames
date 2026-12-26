@@ -16,6 +16,14 @@ public static class Sources
     public static readonly string[] All = { Steam, Epic, Gog, Ubisoft, Ea, BattleNet, Xbox, Manual };
 }
 
+/// <summary>Où en est un jeu. Rien tant que l'utilisateur n'a pas choisi.</summary>
+public static class Progress
+{
+    public const string Todo = "afaire", Playing = "encours", Finished = "termine", Dropped = "abandonne";
+
+    public static readonly (string Key, string Label)[] All = { (Todo, "À faire"), (Playing, "En cours"), (Finished, "Terminé"), (Dropped, "Abandonné") };
+}
+
 /// <summary>Un jeu tel qu'il est enregistré dans bibliotheque.json.</summary>
 public sealed class Game
 {
@@ -45,14 +53,27 @@ public sealed class Game
     public DateTime? LastPlayed { get; set; }
 
     public bool Done { get; set; }
+    /// <summary>Choix enregistré. Lire Progress plutôt : une ancienne version, sur un autre PC, ne change que Done.</summary>
+    public string? Status { get; set; }
     public bool Hidden { get; set; }
+    /// <summary>De 1 à 5 étoiles, 0 sans note.</summary>
+    public int Rating { get; set; }
+    /// <summary>Texte libre de l'utilisateur.</summary>
+    public string? Note { get; set; }
+    public const int NoteLimit = 5000;
 
     // Date du dernier choix : entre deux PC, le plus récent gagne
     public DateTime? DoneAt { get; set; }
     public DateTime? HiddenAt { get; set; }
     public DateTime? ManualAt { get; set; }
+    public DateTime? RatingAt { get; set; }
+    public DateTime? NoteAt { get; set; }
 
-    public void SetDone(bool done) => (Done, DoneAt) = (done, DateTime.UtcNow);
+    [JsonIgnore] public string? Progress => Done ? Core.Progress.Finished : Status is Core.Progress.Todo or Core.Progress.Playing or Core.Progress.Dropped ? Status : null;
+
+    public void SetProgress(string? status) => (Done, Status, DoneAt) = (status == Core.Progress.Finished, status, DateTime.UtcNow);
+    public void SetRating(int stars) => (Rating, RatingAt) = (Math.Clamp(stars, 0, 5), DateTime.UtcNow);
+    public void SetNote(string note) => (Note, NoteAt) = (note.Length > NoteLimit ? note[..NoteLimit] : note, DateTime.UtcNow);
     public void SetHidden(bool hidden) => (Hidden, HiddenAt) = (hidden, DateTime.UtcNow);
     public void SetManual(int minutes) => (ManualMinutes, ManualAt) = (minutes, DateTime.UtcNow);
 
@@ -90,6 +111,10 @@ public sealed class LibraryFile
     /// <summary>Design choisi sur ce PC. Null : « Nuit ».</summary>
     public string? Design { get; set; }
     public List<Game> Games { get; set; } = new();
+    /// <summary>Listes de l'utilisateur.</summary>
+    public List<GameGroup> Groups { get; set; } = new();
+    /// <summary>Parties de tous les PC, pour le journal.</summary>
+    public List<Play> Plays { get; set; } = new();
 
     public string? PcId { get; set; }
     public string? PcName { get; set; }

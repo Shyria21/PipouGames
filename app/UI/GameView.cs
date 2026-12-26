@@ -23,11 +23,11 @@ public sealed class GameView : INotifyPropertyChanged
 
     public string Name => Game.Name;
     public string Time => FormatTime(Game.TotalMinutes);
-    public string DoneLabel => Game.Done ? "Terminé" : "Pas terminé";
-    public string StateLabel => Running ? "En cours" : Game.Installed ? "" : "Non installé";
+    public string DoneLabel => Progress.All.FirstOrDefault(p => p.Key == Game.Progress).Label ?? "Pas terminé";
+    public string StateLabel => Running ? "En jeu" : Game.Installed ? "" : "Non installé";
     public string Source => Game.Source;
     public bool Installed => Game.Installed;
-    public string LastLabel => Running ? "En cours" : FormatDay(Game.LastPlayed);
+    public string LastLabel => Running ? "En jeu" : FormatDay(Game.LastPlayed);
     public double IconOpacity => Game.Installed ? 1 : 0.45;
 
     public bool Running

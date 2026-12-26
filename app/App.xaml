@@ -180,26 +180,193 @@
       <Setter Property="Template" Value="{StaticResource PillTemplate}"/>
     </Style>
 
-    <!-- Case « Jeu terminé » -->
-    <Style x:Key="DoneCheck" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    <!-- Pages : bibliothèque, listes, journal. Un trait sous la page ouverte, pour ne pas les confondre avec les filtres -->
+    <Style x:Key="NavTab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="17"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="CheckBox">
-            <ui:RoundBorder x:Name="Box" Background="{DynamicResource Fill}" Padding="22,0" MinHeight="56">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="22" Height="22" CornerRadius="3" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1">
-                  <Path x:Name="Mark" Data="M4,11 L9,16 L18,6" Stroke="Black" StrokeThickness="3" Visibility="Hidden"/>
-                </Border>
-                <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid Background="Transparent" MinHeight="{DynamicResource PillHeight}" Margin="14,0">
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+                <ContentPresenter/>
+                <Border x:Name="Mark" Height="3" CornerRadius="1.5" Background="Transparent" Margin="0,3,0,-6"/>
               </StackPanel>
-            </ui:RoundBorder>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter TargetName="Mark" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Choix toujours visible, plein quand il est actif -->
+    <Style x:Key="ChoicePill" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MaxWidth" Value="300"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Box" Background="{DynamicResource Fill}" CornerRadius="22" Padding="18,0" MinHeight="44"><ContentPresenter VerticalAlignment="Center"/></Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource FillHover}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Geometry x:Key="StarIcon">M12,2.5 L14.9,8.7 L21.6,9.5 L16.6,14.1 L17.9,20.8 L12,17.5 L6.1,20.8 L7.4,14.1 L2.4,9.5 L9.1,8.7 Z</Geometry>
+    <Style x:Key="StarButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Width="46" Height="46" Background="Transparent">
+              <Viewbox Width="36" Height="36"><Path x:Name="Star" Width="24" Height="24" Data="{StaticResource StarIcon}" Stroke="{DynamicResource Line}" Fill="Transparent" StrokeThickness="1.6" StrokeLineJoin="Round"/></Viewbox>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="plein"><Setter TargetName="Star" Property="Fill" Value="{DynamicResource Star}"/><Setter TargetName="Star" Property="Stroke" Value="{DynamicResource Star}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Jaquette d'un GameView, ou son icône s'il n'a pas d'image -->
+    <DataTemplate x:Key="SmallCover">
+      <Grid>
+        <Border Background="{Binding Background}" CornerRadius="8">
+          <Image Source="{Binding Icon}" Margin="8" MaxWidth="72" MaxHeight="72" Opacity="{Binding IconOpacity}" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+        <Border CornerRadius="8" RenderOptions.BitmapScalingMode="HighQuality">
+          <Border.Background><ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/></Border.Background>
+        </Border>
+      </Grid>
+    </DataTemplate>
+
+    <!-- Grands blocs où l'on peut cliquer -->
+    <Style x:Key="CardButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Background="{DynamicResource Subtle}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="22" Padding="20,18,20,20"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="CoverButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Background="Transparent" BorderBrush="Transparent" BorderThickness="3" CornerRadius="13" Padding="3"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="RowButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="12" Padding="8,6"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Fill}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource FillHover}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Jeu à cocher dans une liste -->
+    <Style x:Key="PickCheck" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="12" Padding="12,5">
+              <DockPanel>
+                <Border x:Name="Case" Width="26" Height="26" CornerRadius="7" BorderBrush="{DynamicResource Line}" BorderThickness="2" Margin="0,0,16,0" VerticalAlignment="Center">
+                  <Path x:Name="Mark" Data="M4,11 L9,16 L18,6" Stroke="{DynamicResource OnAccent}" StrokeThickness="3" Stretch="Uniform" Margin="3" Visibility="Hidden"/>
+                </Border>
+                <ContentPresenter/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Fill}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource FillHover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Mark" Property="Visibility" Value="Visible"/><Setter TargetName="Case" Property="Background" Value="{DynamicResource Accent}"/><Setter TargetName="Case" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Swatch" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Ring" Width="44" Height="44" CornerRadius="22" BorderThickness="3" BorderBrush="Transparent" Background="Transparent" Padding="4"><Ellipse Fill="{TemplateBinding Background}"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Texte libre sur plusieurs lignes -->
+    <Style x:Key="NoteField" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+      <Setter Property="AcceptsReturn" Value="True"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Box" Background="{DynamicResource Fill}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="16" Padding="14,12">
+              <Grid>
+                <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Soft}" TextWrapping="Wrap" Margin="2,0" IsHitTestVisible="False" Visibility="Collapsed"/>
+                <ScrollViewer x:Name="PART_ContentHost"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
