@@ -115,6 +115,8 @@ public sealed class LibraryFile
     public List<GameGroup> Groups { get; set; } = new();
     /// <summary>Parties de tous les PC, pour le journal.</summary>
     public List<Play> Plays { get; set; } = new();
+    /// <summary>Jeux proposés que l'utilisateur garde pour plus tard ou ne veut plus voir, par numéro Steam.</summary>
+    public Dictionary<string, Wish> Wishes { get; set; } = new();
 
     public string? PcId { get; set; }
     public string? PcName { get; set; }

@@ -1,0 +1,74 @@
+<UserControl x:Class="PipouGames.UI.DiscoverView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource Ink}" SizeChanged="OnSize">
+  <Grid>
+    <!-- Suggestions -->
+    <DockPanel x:Name="HomePanel">
+      <DockPanel DockPanel.Dock="Top" Margin="0,4,0,16">
+        <Button x:Name="PickButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="On joue à quoi ?" Click="OnPick"/>
+        <TextBlock Text="Découvrir" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="28" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid>
+        <ScrollViewer x:Name="HomeScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,0,20">
+            <!-- Le jeu mis en avant. Texte blanc sur fond assombri, dans tous les designs -->
+            <Grid x:Name="Feature" Height="300">
+              <Border CornerRadius="22" Background="#2B3544"/>
+              <Border CornerRadius="22" RenderOptions.BitmapScalingMode="HighQuality"><Border.Background><ImageBrush x:Name="FeatureImage" Stretch="UniformToFill"/></Border.Background></Border>
+              <Border CornerRadius="22">
+                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#E6000000" Offset="0"/><GradientStop Color="#A6000000" Offset="0.45"/><GradientStop Color="#00000000" Offset="0.85"/></LinearGradientBrush></Border.Background>
+              </Border>
+              <StackPanel VerticalAlignment="Bottom" Margin="28,20,28,24">
+                <TextBlock x:Name="FeatureWhy" Foreground="White" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="FeatureName" Foreground="White" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="30" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="80" MaxWidth="820" HorizontalAlignment="Left" Margin="0,4"/>
+                <TextBlock x:Name="FeatureAbout" Foreground="#E6FFFFFF" FontSize="17" TextWrapping="Wrap" MaxWidth="820" HorizontalAlignment="Left"/>
+                <WrapPanel Margin="0,16,0,0">
+                  <Button x:Name="FeatureStore" Style="{StaticResource PrimaryButton}" Content="Voir sur Steam" MinHeight="50" Margin="0,0,10,0" Click="OnStore"/>
+                  <Button x:Name="FeatureKeep" Style="{StaticResource SoftButton}" MinHeight="50" Margin="0,0,10,0" Click="OnKeep"/>
+                  <Button x:Name="FeatureRefuse" Style="{StaticResource SoftButton}" Content="Pas pour moi" MinHeight="50" ToolTip="Ne plus me proposer ce jeu" Click="OnRefuse"/>
+                </WrapPanel>
+              </StackPanel>
+            </Grid>
+            <StackPanel x:Name="Rows"/>
+            <Button x:Name="RestoreButton" Style="{StaticResource SoftButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OnRestore"/>
+          </StackPanel>
+        </ScrollViewer>
+        <StackPanel x:Name="WaitPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
+          <TextBlock x:Name="WaitText" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          <Button x:Name="RetryButton" Style="{StaticResource SoftButton}" Content="Réessayer" HorizontalAlignment="Center" Margin="0,16,0,0" Click="OnRetry"/>
+        </StackPanel>
+      </Grid>
+    </DockPanel>
+
+    <!-- On joue à quoi ? -->
+    <Grid x:Name="PickPanel" Visibility="Collapsed" Margin="0,0,0,20">
+      <Border x:Name="PickPicture" CornerRadius="22" RenderOptions.BitmapScalingMode="HighQuality"><Border.Background><ImageBrush x:Name="PickImage" Stretch="UniformToFill"/></Border.Background></Border>
+      <Button x:Name="PickBack" Style="{StaticResource RoundButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" ToolTip="Retour à Découvrir" AutomationProperties.Name="Retour à Découvrir" Click="OnBack"><Path Style="{StaticResource LineIcon}" Data="{StaticResource PreviousIcon}"/></Button>
+      <DockPanel Margin="16,8,16,16">
+        <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
+          <TextBlock x:Name="PickTitle" Text="On joue à quoi ?" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="30" HorizontalAlignment="Center"/>
+          <WrapPanel x:Name="Kinds" HorizontalAlignment="Center" Margin="0,12,0,0" AutomationProperties.Name="Où chercher">
+            <RadioButton x:Name="KindMine" Style="{StaticResource PillRadio}" GroupName="PickKind" Content="Dans mes jeux" Click="OnKind"/>
+            <RadioButton x:Name="KindNew" Style="{StaticResource PillRadio}" GroupName="PickKind" Content="Un nouveau jeu" Margin="6,0,0,0" Click="OnKind"/>
+          </WrapPanel>
+          <WrapPanel x:Name="Filters" HorizontalAlignment="Center" Margin="0,8,0,0" AutomationProperties.Name="Filtres"/>
+        </StackPanel>
+        <StackPanel x:Name="PickInfo" DockPanel.Dock="Bottom">
+          <TextBlock x:Name="PickName" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="25" TextAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="PickAbout" Foreground="{DynamicResource Soft}" FontSize="17" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+          <TextBlock x:Name="PickWhy" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+          <WrapPanel HorizontalAlignment="Center" Margin="0,14,0,0">
+            <Button x:Name="PickGo" Style="{StaticResource PrimaryButton}" MinHeight="54" MinWidth="150" FontSize="18" Click="OnGo"/>
+            <Button x:Name="PickAgain" Style="{StaticResource SoftButton}" Content="Un autre !" MinHeight="54" FontSize="18" Margin="10,0" Click="OnAgain"/>
+            <Button x:Name="PickMore" Style="{StaticResource SoftButton}" MinHeight="54" FontSize="18" Click="OnMore"/>
+          </WrapPanel>
+        </StackPanel>
+        <Grid x:Name="Stage" Margin="0,16" SizeChanged="OnStage">
+          <StackPanel x:Name="Fan" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <TextBlock x:Name="PickEmpty" FontSize="18" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+      </DockPanel>
+    </Grid>
+  </Grid>
+</UserControl>

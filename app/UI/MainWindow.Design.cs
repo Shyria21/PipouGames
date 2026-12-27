@@ -98,7 +98,7 @@ public partial class MainWindow
         Grid.SetRow(MessageBubble, rail && OnLibrary ? 2 : 1);
         MessageBubble.Margin = new Thickness(40, glass && OnLibrary ? Narrow ? 28 : 108 : 16, glass ? 46 : candy ? 80 : Living ? 64 : 40, 16);
         MessageBubble.VerticalAlignment = OnLibrary ? VerticalAlignment.Top : VerticalAlignment.Bottom; // sur les autres pages, les boutons sont en haut
-        ListsPanel.Margin = JournalPanel.Margin = SheetPanel.Margin = glass ? new Thickness(0, 12, 24, 0) : Living ? new Thickness(64, 8, 64, 0) : new Thickness(40, 8, 40, 0);
+        ListsPanel.Margin = JournalPanel.Margin = DiscoverPanel.Margin = SheetPanel.Margin = glass ? new Thickness(0, 12, 24, 0) : Living ? new Thickness(64, 8, 64, 0) : new Thickness(40, 8, 40, 0);
         LowerPanel.Margin = glass ? new Thickness(0, 20, 24, 24) : new Thickness(40, 0, 40, 24);
         Stats.Margin = glass ? new Thickness(24, 36, 48, 8) : LowerPanel.IsVisible || Living ? new Thickness(64, 16, 64, 8) : new Thickness(40, 18, 40, 8);
         Games.Margin = glass ? new Thickness(0, 0, 25, table ? 36 : 26) : Living && table ? new Thickness(24, 0, 24, 26) : default;
@@ -161,6 +161,7 @@ public partial class MainWindow
     {
         if (Glass)
         {
+            LogoText.Visibility = Visibility.Visible;
             // Fenêtre étroite : les boutons passent au-dessus de l'image, sinon ils couvriraient la carte du jeu
             Fill(Header, Tools);
             var above = Narrow || !OnLibrary;
@@ -173,7 +174,8 @@ public partial class MainWindow
         var twoRows = Root.ActualWidth < 1800;
         DockPanel.SetDock(FilterPanel, twoRows ? Dock.Bottom : Dock.Left);
         FilterPanel.Margin = new Thickness(twoRows ? -14 : 24, twoRows ? 6 : 0, 0, 0);
-        NavPanel.Visibility = If(!SearchBox.IsVisible || Root.ActualWidth >= 1080); // la recherche ouverte prend sa place
+        NavPanel.Visibility = If(!SearchBox.IsVisible || Root.ActualWidth >= 1240); // la recherche ouverte prend sa place
+        LogoText.Visibility = If(Root.ActualWidth >= 1040 || !NavPanel.IsVisible && SearchBox.IsVisible); // petite fenêtre : les pages d'abord
         Fill(FilterPanel, SourcePanel, StatusPanel);
         if (twoRows) Fill(Header, FilterPanel, Logo, Tools, NavPanel);
         else Fill(Header, Logo, NavPanel, Tools, FilterPanel);

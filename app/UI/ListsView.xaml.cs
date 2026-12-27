@@ -68,7 +68,14 @@ public partial class ListsView : UserControl
         if (_open is null)
         {
             Cards.Children.Clear();
-            foreach (var group in groups) Cards.Children.Add(Card(group));
+            foreach (var group in groups)
+            {
+                var inside = GamesOf(group);
+                // Les jeux les plus joués d'abord : ce sont les plus reconnaissables
+                Cards.Children.Add(Card(group.Name, Colors[group.Color], inside.Count, inside.OrderByDescending(v => v.Game.TotalMinutes), () => { _open = group; Refresh(); }));
+            }
+            var wishes = Wish.Kept(_host.Library.Data);
+            if (wishes.Count > 0) Cards.Children.Add(Card("Mes envies", Colors[3], wishes.Count, wishes.Select(_host.SuggestionOf), _host.OpenWishes));
             HintText.Visibility = groups.Count < 3 ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
@@ -87,12 +94,10 @@ public partial class ListsView : UserControl
         foreach (var view in games) Covers.Children.Add(Cover(view));
     }
 
-    Button Card(GameGroup group)
+    Button Card(string name, Brush color, int games, IEnumerable<object> views, Action open)
     {
-        var games = GamesOf(group);
         var covers = new UniformGrid { Columns = 4, Margin = new Thickness(-4, 14, -4, 0) };
-        // Les jeux les plus joués d'abord : ce sont les plus reconnaissables
-        foreach (var view in games.OrderByDescending(v => v.Game.TotalMinutes).Take(4))
+        foreach (var view in views.Take(4))
             covers.Children.Add(new Viewbox { Margin = new Thickness(4, 0, 4, 0), Child = new ContentControl { Content = view, ContentTemplate = (DataTemplate)FindResource("SmallCover"), Width = 80, Height = 120, Focusable = false } });
         while (covers.Children.Count < 4)
         {
@@ -100,7 +105,7 @@ public partial class ListsView : UserControl
             empty.SetResourceReference(Border.BackgroundProperty, "Fill");
             covers.Children.Add(new Viewbox { Margin = new Thickness(4, 0, 4, 0), Child = empty, Opacity = 0.6 });
         }
-        var count = new TextBlock { Text = Count(games.Count), FontSize = 15, Margin = new Thickness(0, 3, 0, 0) };
+        var count = new TextBlock { Text = Count(games), FontSize = 15, Margin = new Thickness(0, 3, 0, 0) };
         count.SetResourceReference(TextBlock.ForegroundProperty, "Soft");
         var card = new Button
         {
@@ -113,16 +118,16 @@ public partial class ListsView : UserControl
                     {
                         Children =
                         {
-                            new Ellipse { Width = 14, Height = 14, Fill = Colors[group.Color], Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center },
-                            new TextBlock { Text = group.Name, FontWeight = FontWeights.SemiBold, FontSize = 19, TextTrimming = TextTrimming.CharacterEllipsis },
+                            new Ellipse { Width = 14, Height = 14, Fill = color, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center },
+                            new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, FontSize = 19, TextTrimming = TextTrimming.CharacterEllipsis },
                         },
                     },
                     count, covers,
                 },
             },
         };
-        AutomationProperties.SetName(card, $"{group.Name}, {count.Text}");
-        card.Click += (_, _) => { _open = group; Refresh(); };
+        AutomationProperties.SetName(card, $"{name}, {count.Text}");
+        card.Click += (_, _) => open();
         return card;
     }
 

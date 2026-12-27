@@ -45,17 +45,6 @@ jobs:
         shell: pwsh
         run: dotnet run --project tests
 
-      # Coffre de GitHub (Settings, Secrets and variables, Actions) : contenu du fichier JSON téléchargé chez Google.
-      # Sans lui, Google Drive n'est simplement pas proposé.
-      - name: Ajouter l'identifiant Google
-        if: steps.version.outputs.nouvelle == 'oui'
-        shell: pwsh
-        env:
-          GOOGLE_CLIENT: ${{ secrets.GOOGLE_CLIENT }}
-        run: |
-          if ($env:GOOGLE_CLIENT) { Set-Content app/client_secret_github.json $env:GOOGLE_CLIENT -Encoding utf8NoBOM }
-          else { Write-Host "Pas d'identifiant Google" }
-
       - name: Fabriquer l'exe
         if: steps.version.outputs.nouvelle == 'oui'
         shell: pwsh

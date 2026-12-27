@@ -501,7 +501,7 @@ public partial class MainWindow : Window
             if (ended || (counted && _sinceSave.Elapsed > TimeSpan.FromMinutes(1)))
             {
                 TrySave();
-                if (_page != Page.Lists) RefreshPage();
+                if (_page is not (Page.Lists or Page.Discover)) RefreshPage();
             }
             if (rescan) await ScanAsync();
         }

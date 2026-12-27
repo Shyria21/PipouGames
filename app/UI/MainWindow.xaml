@@ -249,7 +249,7 @@
     <DockPanel x:Name="Header" Grid.Column="1">
       <StackPanel x:Name="Logo" Orientation="Horizontal" VerticalAlignment="Top" Height="44">
         <Image Source="/Assets/logo.png" Width="42" Margin="0,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <TextBlock Text="PipouGames" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
+        <TextBlock x:Name="LogoText" Text="PipouGames" FontFamily="{DynamicResource TitleFont}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
       </StackPanel>
       <StackPanel x:Name="Tools" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
         <TextBox x:Name="SearchBox" Style="{StaticResource Field}" Width="200" Margin="0,0,8,0" Tag="Nom du jeu" AutomationProperties.Name="Nom du jeu à chercher" Visibility="Collapsed" TextChanged="OnFilterChanged"/>
@@ -267,6 +267,7 @@
         <RadioButton x:Name="NavLibrary" Style="{StaticResource NavTab}" GroupName="Page" Content="Bibliothèque" IsChecked="True" Click="OnNav"/>
         <RadioButton x:Name="NavLists" Style="{StaticResource NavTab}" GroupName="Page" Content="Mes listes" Click="OnNav"/>
         <RadioButton x:Name="NavJournal" Style="{StaticResource NavTab}" GroupName="Page" Content="Mon journal" Click="OnNav"/>
+        <RadioButton x:Name="NavDiscover" Style="{StaticResource NavTab}" GroupName="Page" Content="Découvrir" Click="OnNav"/>
       </StackPanel>
       <WrapPanel x:Name="FilterPanel">
         <WrapPanel x:Name="SourcePanel" AutomationProperties.Name="Provenance"/>
@@ -403,6 +404,7 @@
 
     <ui:ListsView x:Name="ListsPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
     <ui:JournalView x:Name="JournalPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
+    <ui:DiscoverView x:Name="DiscoverPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
     <ui:SheetView x:Name="SheetPanel" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed"/>
 
     <Border x:Name="MessageBubble" Visibility="Collapsed" Grid.Column="1" Grid.RowSpan="3" IsHitTestVisible="False" Background="{DynamicResource Bubble}" CornerRadius="18" Padding="18,9" MaxWidth="640" HorizontalAlignment="Right" VerticalAlignment="Top">

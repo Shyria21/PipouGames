@@ -1,4 +1,4 @@
-- Mon journal : un calendrier de tes parties, jour par jour, et tes dernières parties. Il commence avec cette version
-- Fiche de chaque jeu (bouton étoile) : ta note sur 5, tes notes écrites et où tu en es : à faire, en cours, terminé ou abandonné. Tes jeux déjà terminés le restent
-- Mes listes : tes favoris, et autant de listes que tu veux
-- Tout se retrouve sur tes autres PC si la sauvegarde est activée
+- Découvrir : des jeux que tu n'as pas, choisis d'après ceux que tu joues le plus. Nouveautés, bientôt, dans ton style et gratuits
+- On joue à quoi ? : un jeu tiré au hasard, dans ta bibliothèque ou parmi les nouveaux
+- Mes envies : garde un jeu pour plus tard, il se retrouve aussi dans Mes listes
+- Rien ne s'achète dans PipouGames : le bouton ouvre la page du jeu sur Steam

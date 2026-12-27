@@ -45,6 +45,7 @@ public static class LibraryMerge
         }
         GameGroup.Combine(mine, other);
         Journal.Combine(mine, other);
+        Wish.Combine(mine, other);
         Recount(mine);
     }
 

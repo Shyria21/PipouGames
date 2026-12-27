@@ -5,10 +5,10 @@ using PipouGames.Core;
 
 namespace PipouGames.UI;
 
-/// <summary>Les pages : bibliothèque, listes, journal, et la fiche d'un jeu par-dessus.</summary>
+/// <summary>Les pages : bibliothèque, listes, journal, découvrir, et la fiche d'un jeu par-dessus.</summary>
 public partial class MainWindow
 {
-    enum Page { Library, Lists, Journal, Sheet }
+    enum Page { Library, Lists, Journal, Discover, Sheet }
 
     Page _page = Page.Library;
     Page _behind = Page.Library; // d'où l'on a ouvert la fiche
@@ -17,7 +17,7 @@ public partial class MainWindow
 
     public Library Library => _library;
 
-    void OnNav(object sender, RoutedEventArgs e) => GoTo(sender == NavLists ? Page.Lists : sender == NavJournal ? Page.Journal : Page.Library);
+    void OnNav(object sender, RoutedEventArgs e) => GoTo(sender == NavLists ? Page.Lists : sender == NavJournal ? Page.Journal : sender == NavDiscover ? Page.Discover : Page.Library);
 
     void GoTo(Page page, bool keep = false)
     {
@@ -26,6 +26,7 @@ public partial class MainWindow
         if (page == Page.Lists) ListsPanel.Open(this, keep);
         else if (page == Page.Journal && !keep) JournalPanel.Open(this);
         else if (page == Page.Journal) JournalPanel.Refresh();
+        else if (page == Page.Discover) DiscoverPanel.Open(this, keep);
         ShowPage();
     }
 
@@ -42,9 +43,10 @@ public partial class MainWindow
     void ShowPage()
     {
         var shown = _page == Page.Sheet ? _behind : _page;
-        (shown == Page.Lists ? NavLists : shown == Page.Journal ? NavJournal : NavLibrary).IsChecked = true;
+        (shown == Page.Lists ? NavLists : shown == Page.Journal ? NavJournal : shown == Page.Discover ? NavDiscover : NavLibrary).IsChecked = true;
         ListsPanel.Visibility = If(_page == Page.Lists);
         JournalPanel.Visibility = If(_page == Page.Journal);
+        DiscoverPanel.Visibility = If(_page == Page.Discover);
         SheetPanel.Visibility = If(_page == Page.Sheet);
         HeroArt.Visibility = HeroFront.Visibility = Games.Visibility = If(OnLibrary);
         Arrange();
@@ -55,6 +57,7 @@ public partial class MainWindow
     {
         if (_page == Page.Lists) ListsPanel.Refresh();
         else if (_page == Page.Journal) JournalPanel.Refresh();
+        else if (_page == Page.Discover) DiscoverPanel.Refresh();
         else if (_page == Page.Sheet) SheetPanel.Refresh();
     }
 
@@ -62,8 +65,23 @@ public partial class MainWindow
     bool Back()
     {
         if (_page == Page.Sheet) CloseSheet();
-        else return _page == Page.Lists && ListsPanel.Back();
+        else return _page == Page.Lists && ListsPanel.Back() || _page == Page.Discover && DiscoverPanel.Back();
         return true;
+    }
+
+    public SuggestionView SuggestionOf(Suggestion s) => DiscoverPanel.ViewOf(this, s);
+
+    public void OpenWishes()
+    {
+        GoTo(Page.Discover);
+        DiscoverPanel.ShowWishes();
+    }
+
+    /// <summary>La page d'un jeu dans le magasin : dans Steam s'il est installé, sinon sur Internet. Rien ne s'achète d'ici.</summary>
+    public void OpenStore(int app)
+    {
+        using var steam = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(@"steam\shell\open\command");
+        Open(steam is null ? $"https://store.steampowered.com/app/{app}/" : $"steam://store/{app}", null, Sources.Steam);
     }
 
     // ---------- Avis et listes ----------
