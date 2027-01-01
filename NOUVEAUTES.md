@@ -1,1 +1,1 @@
-- Nouveau logo sur fond blanc, assorti à PipouMoney et PipouScan
+- Retour du logo sur fond noir
